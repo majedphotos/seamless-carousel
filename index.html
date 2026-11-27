@@ -280,6 +280,7 @@ const store = { get(k,d){ try{ return localStorage.getItem(k) ?? d }catch(e){ re
 let ratio = store.get('ratio','4:5'); if(!RATIOS[ratio]) ratio='4:5';
 let bg = store.get('bg','#ffffff'); if(!/^#[0-9a-f]{6}$/i.test(bg)) bg='#ffffff';
 let N = 3, W = 1080, H = 1350, zoom = 1;
+let isWin = /Windows/i.test(navigator.userAgent || '');
 let downloads = null; // saves as one zip in Downloads when the app may not write to disk itself (people the platform won't give full access)
 let desktop = null, canSave = false, home = '', tmpDir = '', busy = false, ffmpeg = '', ffprobe = '';
 const layers = [];           // what is on the strip, bottom to top
@@ -322,6 +323,7 @@ function upright(bmp, o){
 }
 const q = (p) => "'" + String(p).replace(/'/g, "'\\''") + "'";
 async function viaSips(bytes, name){
+  if(isWin) throw new Error('needs-mac');
   if(!canSave) throw new Error('needs-app');
   const stamp = Date.now()+'-'+Math.random().toString(36).slice(2,7);
   const ext = (name.match(/\.[^.]+$/)||['.img'])[0];
@@ -890,7 +892,7 @@ async function load(files, dropX){
       grow(); select(L); refresh(); record();
     }catch(e){
       console.error(e);
-      failed.push(f.name + (String(e.message).startsWith('needs-app') ? (desktop?.fs ? ' (هالصيغة تحتاج «الوصول الكامل»، حوّلها لـJPG)' : ' (يحتاج التطبيق المثبّت)') : ''));
+      failed.push(f.name + (String(e.message).startsWith('needs-mac') ? ' (هالصيغة ما تنفتح على ويندوز، حوّلها لـJPG)' : String(e.message).startsWith('needs-app') ? (desktop?.fs ? ' (هالصيغة تحتاج «الوصول الكامل»، حوّلها لـJPG)' : ' (يحتاج التطبيق المثبّت)') : ''));
     }
   }
   loading = false;
@@ -909,6 +911,7 @@ async function openFile(f){
     el.play().catch(()=>{});
     L.el = el; L.w0 = el.videoWidth; L.h0 = el.videoHeight; L.dur = el.duration; L.sound = true;
   } else {
+    if(isWin && /\.(heic|heif)$/i.test(f.name)) throw new Error('needs-mac');
     if((RAW.test(f.name) || /\.(heic|heif)$/i.test(f.name)) && !canSave) await ensureAccess();
     const bytes = new Uint8Array(await f.arrayBuffer());
     const img = await decodeImage(f, bytes);
@@ -1145,10 +1148,21 @@ $('pv').addEventListener('click', e => { if(e.target === $('pv')) closePreview()
 /* ---------- save ---------- */
 async function findTools(){
   if(ffmpeg) return true;
-  for(const d of ['/opt/homebrew/bin','/usr/local/bin','/opt/local/bin']){
-    if(await desktop.fs.exists(d+'/ffmpeg').catch(()=>false)){ ffmpeg=d+'/ffmpeg'; ffprobe=d+'/ffprobe'; return true }
+  const dirs = isWin
+    ? [`${home}/AppData/Local/Microsoft/WinGet/Links`, `${home}/scoop/shims`, 'C:/ProgramData/chocolatey/bin', 'C:/ffmpeg/bin', 'C:/Program Files/ffmpeg/bin']
+    : ['/opt/homebrew/bin','/usr/local/bin','/opt/local/bin'];
+  const ext = isWin ? '.exe' : '';
+  for(const d of dirs){
+    if(await desktop.fs.exists(`${d}/ffmpeg${ext}`).catch(()=>false)){ ffmpeg = `${d}/ffmpeg${ext}`; ffprobe = `${d}/ffprobe${ext}`; return true }
   }
   return false;
+}
+function runTool(file, args){ // no shell, so paths with spaces or quotes are safe on Mac and Windows alike
+  return new Promise((res, rej) => {
+    const p = desktop.childProcess.spawn(file, args); let out = '', err = '';
+    p.stdout.on('data', c => { out += c }); p.stderr.on('data', c => { err += c; if(err.length > 4000) err = err.slice(-4000) });
+    p.on('error', rej); p.on('close', code => res({ code, stdout:out, stderr:err }));
+  });
 }
 async function toTemp(L){ // copies are shared between a layer and its duplicates
   const C = L.cache; if(C.tmp) return C.tmp;
@@ -1163,8 +1177,8 @@ async function videoPath(L){ // iPhone HDR clips go through Apple's own converte
   const C = L.cache; if(C.sdr) return C.sdr;
   const src = await toTemp(L);
   let hdr = false;
-  if(await desktop.fs.exists(ffprobe).catch(()=>false)){
-    const r = await desktop.childProcess.exec(`${q(ffprobe)} -v error -select_streams v:0 -show_entries stream=color_transfer -of csv=p=0 ${q(src)}`, {timeout:60000});
+  if(!isWin && await desktop.fs.exists(ffprobe).catch(()=>false)){ // Apple's converter exists only on the Mac
+    const r = await runTool(ffprobe, ['-v','error','-select_streams','v:0','-show_entries','stream=color_transfer','-of','csv=p=0', src]);
     hdr = /arib-std-b67|smpte2084/.test(r.stdout||'');
   }
   if(!hdr){ C.sdr = src; return src }
@@ -1179,7 +1193,7 @@ async function trimmedPath(L, src){ // ffmpeg can't loop just part of a file, so
   C.trims = C.trims || {};
   if(C.trims[key]) return C.trims[key];
   const out = src.replace(/\.[^.]+$/, `-t${Date.now()}.mp4`);
-  const r = await desktop.childProcess.exec(`${q(ffmpeg)} -v error -y -ss ${a.toFixed(3)} -i ${q(src)} -t ${len.toFixed(3)} -map 0:v:0 -map 0:a:0? -c:v libx264 -preset veryfast -crf 12 -pix_fmt yuv420p -c:a aac -b:a 256k ${q(out)}`, {timeout:900000});
+  const r = await runTool(ffmpeg, ['-v','error','-y','-ss',a.toFixed(3),'-i',src,'-t',len.toFixed(3),'-map','0:v:0','-map','0:a:0?','-c:v','libx264','-preset','veryfast','-crf','12','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k', out]);
   if(r.code !== 0) throw new Error('trim: ' + (r.stderr||'').slice(-300));
   return C.trims[key] = out;
 }
@@ -1438,8 +1452,8 @@ async function applyPerms(st){
   canSave = st['full-access'] === 'granted';
   if(canSave){
     $('permBar').hidden = true;
-    try{ home = (await desktop.os.homedir()).replace(/\/$/,'') }catch(e){ home='~' }
-    try{ tmpDir = (await desktop.os.tmpdir()).replace(/\/$/,'') }catch(e){ tmpDir='/tmp' }
+    try{ home = (await desktop.os.homedir()).replace(/\\/g,'/').replace(/\/$/,'') }catch(e){ home='~' }
+    try{ tmpDir = (await desktop.os.tmpdir()).replace(/\\/g,'/').replace(/\/$/,'') }catch(e){ tmpDir='/tmp' }
   } else if(st['full-access']==='denied'){
     $('permBar').hidden=false; $('permT').textContent='الحفظ مقفول'; $('permS').textContent='افتح الصلاحيات وشغّل «الوصول الكامل».';
     $('permBtn').textContent='افتح الصلاحيات';
@@ -1449,6 +1463,12 @@ async function applyPerms(st){
   } else if(st['full-access']==='unavailable'){
     $('permBar').hidden=false; $('permT').textContent='الحفظ مو متاح بهالنسخة'; $('permS').textContent='افتح التطبيق مرة ثانية، أو تأكد إنك على نفس الحساب بتطبيق كلود.'; $('permBtn').hidden=true;
   } else { $('permBar').hidden=false; $('permBtn').onclick = () => ensureAccess() }
+}
+function winKeys(){ // Mac key symbols become the names Windows people know
+  if(!isWin) return;
+  const swap = (t) => t.replace(/⇧⌘/g,'Ctrl+Shift+').replace(/⌘(?=\w)/g,'Ctrl+').replace(/⌘/g,'Ctrl').replace(/⌥/g,'Alt').replace(/⇧/g,'Shift');
+  $('hint').textContent = swap($('hint').textContent);
+  for(const id of ['undoBtn','redoBtn']) $(id).title = swap($(id).title);
 }
 function appIcon(){
   const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
@@ -1473,7 +1493,7 @@ function segs(){
 segs(); readTheme(); layout(); refresh(); lastState = stateNow(); histBtns(); requestAnimationFrame(loop);
 if(location.hostname==='127.0.0.1') window.__dev = { layers, pool, setFrame, readMeta, planSlide, buildArgs, slideCanvas, select, setZoom, addText, duplicate, flip,
   undo, redo, openPreview, go, insertSlide, deleteSlide, startCrop, endCrop, record, get sels(){ return sels }, get zoom(){ return zoom }, get view(){ return {vcx, vcy, s, cw, chh} },
-  get N(){ return N }, get W(){ return W }, get H(){ return H }, get cropL(){ return cropL }, trim, saveAll, recType, setTrim, listen, get listenEl(){ return listenEl }, get pvPos(){ return pvPos }, undoLen: () => undoS.length };
+  get N(){ return N }, get W(){ return W }, get H(){ return H }, get cropL(){ return cropL }, trim, saveAll, recType, setTrim, listen, get listenEl(){ return listenEl }, setWin(v){ isWin = v; winKeys() }, findTools, get ffmpeg(){ return ffmpeg }, get pvPos(){ return pvPos }, undoLen: () => undoS.length };
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readTheme);
 new ResizeObserver(layout).observe($('wrap'));
 addEventListener('resize', () => { if(pvOpen) sizePreview() });
@@ -1590,6 +1610,7 @@ document.addEventListener('drop', e => {
 if(location.hostname==='127.0.0.1' && location.port==='8767') downloads = { save: async ({filename, data}) => { await fetch('/?name='+encodeURIComponent(filename.replace(/ /g,'_')), {method:'POST', body:data}); return 'saved' } };
 else try{ downloads = window.claude?.use ? await window.claude.use('downloads') : null }catch(e){ downloads = null }
 try{ desktop = window.claude?.use ? await window.claude.use('desktop') : null }catch(e){ desktop = null }
+winKeys();
 if(!desktop?.fs){
   const st = desktop?.install ? await desktop.install.state().catch(()=>'unavailable') : 'unavailable';
   $('installBar').hidden = false;
@@ -1598,7 +1619,9 @@ if(!desktop?.fs){
   else { $('installS').textContent = downloads ? 'تقدر تشتغل هني والشرايح تنزل بمجلد التنزيلات، أو افتحها بتطبيق كلود على الماك واختر «ثبّت كتطبيق».' : 'افتح هالصفحة بتطبيق كلود على الماك واختر «ثبّت كتطبيق» من قائمتها. هني تقدر ترتّب وتشوف بس.' }
   return;
 }
-$('drag').hidden = false; $('app').classList.add('desk');
+try{ isWin = (await desktop.os.platform()) === 'win32' }catch(e){}
+winKeys();
+if(!isWin){ $('drag').hidden = false; $('app').classList.add('desk') }
 desktop.app.dock.setIcon(appIcon()).catch(()=>{});
 try{ const r = await desktop.window.setOptions(WIN); if(r.reloading) return }catch(e){}
 let st; try{ st = await desktop.permissions.state() }catch(e){ st = {} }
