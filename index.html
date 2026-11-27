@@ -1,0 +1,1453 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>كاروسيل متصل</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<style>
+/* layout: one long strip of slides fills the window; layer tools and save sit under it */
+:root{
+  --bg:#f5f5f7; --panel:#ffffff; --fg:#1d1d1f; --muted:#6e6e73; --line:#d2d2d7;
+  --accent:#0071e3; --accent-fg:#ffffff; --well:#e8e8ed; --seg:#e3e3e8; --seg-on:#ffffff;
+  --ok:#248a3d; --warn:#b25000;
+  --sans:-apple-system, system-ui, "SF Pro Text", "SF Arabic", "Geeza Pro", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1c1c1e; --panel:#2c2c2e; --fg:#f5f5f7; --muted:#98989d; --line:#3a3a3c;
+  --accent:#0a84ff; --accent-fg:#ffffff; --well:#111113; --seg:#3a3a3c; --seg-on:#636366;
+  --ok:#30d158; --warn:#ff9f0a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1c1c1e; --panel:#2c2c2e; --fg:#f5f5f7; --muted:#98989d; --line:#3a3a3c;
+  --accent:#0a84ff; --accent-fg:#ffffff; --well:#111113; --seg:#3a3a3c; --seg-on:#636366;
+  --ok:#30d158; --warn:#ff9f0a; color-scheme:dark}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;-webkit-font-smoothing:antialiased;overflow:hidden}
+.drag{position:fixed;inset:0 0 auto 0;height:34px;app-region:drag;-webkit-app-region:drag;z-index:5}
+.app{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;
+  padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.app.desk{padding-top:40px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
+.dest{color:var(--muted);font-size:11.5px;direction:ltr}
+.toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.grp{display:flex;flex-direction:column;gap:5px}
+.lbl{font-size:11.5px;color:var(--muted)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--seg);border-radius:9px;padding:2px;gap:2px;min-width:150px}
+.seg button{all:unset;text-align:center;padding:5px 12px;border-radius:7px;font-size:12.5px;cursor:pointer;color:var(--fg);white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-pressed="true"]{background:var(--seg-on);box-shadow:0 1px 2px rgba(0,0,0,.15);font-weight:600}
+.sw{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);display:inline-block;background:conic-gradient(#ff5f57,#febc2e,#28c840,#0a84ff,#bf5af2,#ff5f57)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.stepper{display:flex;align-items:center;background:var(--seg);border-radius:9px;padding:2px;gap:2px}
+.stepper button{all:unset;min-width:30px;display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:4px 0;border-radius:7px;cursor:pointer;font-size:15px;line-height:1.2}
+.stepper button:hover{background:var(--seg-on)}
+.stepper button[disabled]{opacity:.35;cursor:default;background:none}
+.stepper output,.stepper .zout{min-width:46px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:13px}
+.wrap{flex:1;min-height:240px;position:relative;background:var(--well);border-radius:16px;overflow:hidden;
+  display:flex;border:1.5px dashed transparent;transition:border-color .15s}
+.wrap.over{border-color:var(--accent)}
+.wrap canvas{display:block;touch-action:none;flex:none}
+.layerbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+.layerbar .nm{flex:1;min-width:80px;font-size:12px;color:var(--muted);text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grpc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{all:unset;padding:5px 11px;border-radius:8px;font-size:12.5px;cursor:pointer;background:var(--seg);white-space:nowrap}
+.chip:hover{background:var(--seg-on);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chip.danger{color:var(--warn)}
+.chip.primary{background:var(--accent);color:var(--accent-fg)}
+.chip[aria-pressed="false"]{opacity:.6}
+.chip[disabled]{opacity:.35;cursor:default;box-shadow:none}
+.layerbar input[type=text]{all:unset;background:var(--seg);border-radius:8px;padding:5px 10px;min-width:200px;font-size:13px;color:var(--fg)}
+.layerbar input[type=color]{width:32px;height:27px;border:0;padding:0;background:none;cursor:pointer}
+.cropnote{font-size:12px;color:var(--muted)}
+.hintbar{font-size:11.5px;color:var(--muted);text-align:center;min-height:16px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{all:unset;flex:1;min-width:110px;text-align:center;padding:8px 10px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;background:var(--panel);color:var(--fg);border:1px solid var(--line)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn:focus-visible,.chip:focus-visible,.seg button:focus-visible,.stepper button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:10px}
+.note div{flex:1;min-width:0}
+.note b{display:block;font-size:12.5px}
+.note span{color:var(--muted);font-size:11.5px}
+.note .btn{flex:0 0 auto;min-width:0}
+.status{min-height:18px;font-size:12px;color:var(--muted);text-align:center}
+.status.ok{color:var(--ok)} .status.err{color:var(--warn)}
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;display:inline-block;vertical-align:-3px;margin-inline-end:6px;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+#vids{position:fixed;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none;left:0;bottom:0}
+/* carousel preview: one slide at a time, like the post itself */
+.pv{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center}
+.pvcard{background:var(--panel);border-radius:18px;padding:14px 14px 12px;display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.pvtop{align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pvtop b{font-size:13px}
+.pvstage{position:relative;line-height:0}
+.pvstage canvas{display:block;border-radius:4px;touch-action:none;cursor:grab}
+.pvarr{all:unset;position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.88);color:#111;
+  box-shadow:0 1px 4px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;cursor:pointer}
+.pvarr.l{left:10px} .pvarr.r{right:10px}
+.pvcount{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:1;padding:5px 9px;border-radius:12px;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:5px;align-items:center;min-height:8px;flex-wrap:wrap;justify-content:center;max-width:300px}
+.dots button{all:unset;width:7px;height:7px;border-radius:50%;background:var(--line);cursor:pointer;transition:transform .15s,background .15s}
+.dots button.on{background:var(--accent);transform:scale(1.15)}
+</style>
+
+<div class="drag" id="drag" hidden></div>
+<main class="app" id="app" dir="rtl">
+  <header>
+    <h1>كاروسيل متصل</h1>
+    <span class="dest" id="dest">~/Pictures/Seamless-Carousel</span>
+  </header>
+
+  <div class="note" id="installBar" hidden>
+    <div><b id="installT">ثبّته كتطبيق على الماك</b><span id="installS">عشان يحفظ الشرايح بمجلد الصور ويطلّع الفيديو.</span></div>
+    <button class="btn primary" id="installBtn" type="button" hidden>ثبّت</button>
+  </div>
+  <div class="note" id="permBar" hidden>
+    <div><b id="permT">يحتاج إذن الحفظ</b><span id="permS">مرة وحدة بس، عشان يحفظ بمجلد الصور ويسوي الفيديو.</span></div>
+    <button class="btn primary" id="permBtn" type="button">اسمح</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="grp">
+      <span class="lbl" id="ratioL">المقاس</span>
+      <div class="seg" role="group" aria-labelledby="ratioL" id="ratioSeg">
+        <button type="button" data-v="4:5"><span dir="ltr">4:5</span></button>
+        <button type="button" data-v="1:1"><span dir="ltr">1:1</span></button>
+        <button type="button" data-v="3:4"><span dir="ltr">3:4</span></button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl" id="countL">عدد الشرايح</span>
+      <div class="stepper" role="group" aria-labelledby="countL">
+        <button type="button" id="minusBtn" aria-label="شيل شريحة">−</button>
+        <output id="countOut">3</output>
+        <button type="button" id="plusBtn" aria-label="زيد شريحة">+</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl" id="bgL">الخلفية</span>
+      <div class="seg" role="group" aria-labelledby="bgL" id="bgSeg">
+        <button type="button" data-v="#ffffff">أبيض</button>
+        <button type="button" data-v="#000000">أسود</button>
+        <button type="button" data-v="pick"><span class="sw" id="bgSw"></span>لون</button>
+      </div>
+      <input type="color" id="bgPick" class="vh" tabindex="-1" aria-label="لون الخلفية">
+    </div>
+    <div class="grp">
+      <span class="lbl" id="zoomL">العرض</span>
+      <div class="stepper" role="group" aria-labelledby="zoomL">
+        <button type="button" id="zoomMinus" aria-label="صغّر العرض">−</button>
+        <button type="button" id="zoomOut" class="zout" title="رجّع العرض على قد الشاشة">100٪</button>
+        <button type="button" id="zoomPlus" aria-label="كبّر العرض">+</button>
+      </div>
+    </div>
+    <div class="grp">
+      <span class="lbl" id="histL">تراجع</span>
+      <div class="stepper" role="group" aria-labelledby="histL" dir="ltr">
+        <button type="button" id="undoBtn" aria-label="تراجع" title="تراجع (⌘Z)" disabled><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5 2.5 6.5l3 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8H7"/></svg></button>
+        <button type="button" id="redoBtn" aria-label="رجّع اللي تراجعت عنه" title="رجّع (⇧⌘Z)" disabled><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 3.5 3 3-3 3"/><path d="M13.5 6.5h-7a4 4 0 0 0 0 8H9"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <section class="wrap" id="wrap" dir="ltr" aria-label="الشرايح جنب بعض، اسحب الصور والفيديو هني">
+    <canvas id="cv" role="img" aria-label="لوحة الكاروسيل"></canvas>
+  </section>
+
+  <div class="layerbar" id="layerBar" hidden>
+    <span class="nm" id="layerName" dir="auto"></span>
+    <span class="grpc" id="textTools" hidden>
+      <input type="text" id="textIn" dir="auto" aria-label="النص" maxlength="200">
+      <input type="color" id="colorIn" aria-label="لون النص">
+      <button class="chip" id="boldBtn" type="button" aria-pressed="true">عريض</button>
+    </span>
+    <span class="grpc" id="normTools">
+      <button class="chip" id="fillBtn" type="button">املا الشريحة</button>
+      <button class="chip" id="cropBtn" type="button">قص</button>
+      <button class="chip" id="frameBtn" type="button">إطار الكاميرا</button>
+      <button class="chip" id="flipBtn" type="button">مراية</button>
+      <button class="chip" id="dupBtn" type="button">كرّر</button>
+      <button class="chip" id="upBtn" type="button">لقدّام</button>
+      <button class="chip" id="downBtn" type="button">لورا</button>
+      <button class="chip" id="soundBtn" type="button" aria-pressed="true" hidden>الصوت</button>
+      <button class="chip danger" id="delBtn" type="button">احذف</button>
+    </span>
+    <span class="grpc" id="frameTools" hidden>
+      <div class="seg" role="group" aria-label="شكل الإطار" id="frameSeg">
+        <button type="button" data-v="">بلا</button>
+        <button type="button" data-v="white">أبيض</button>
+        <button type="button" data-v="black">أسود</button>
+        <button type="button" data-v="film">فيلم</button>
+      </div>
+      <button class="chip" id="frameAll" type="button">على كل الصور</button>
+      <button class="chip primary" id="frameDone" type="button">تم</button>
+    </span>
+    <span class="grpc" id="cropTools" hidden>
+      <span class="cropnote">اسحب الأطراف تقص · اسحب من داخل تحرّك الصورة</span>
+      <span class="stepper" id="trimPad" dir="ltr" role="group" aria-label="قص الزايد عن الشريحة">
+        <button type="button" data-side="l" title="قص الزايد من اليسار" aria-label="قص الزايد من اليسار"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg></button>
+        <button type="button" data-side="t" title="قص الزايد من فوق" aria-label="قص الزايد من فوق"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button>
+        <button type="button" data-side="all" title="قص كل الزايد عن الشريحة" aria-label="قص كل الزايد عن الشريحة"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+        <button type="button" data-side="b" title="قص الزايد من تحت" aria-label="قص الزايد من تحت"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10m-4-4 4 4 4-4"/></svg></button>
+        <button type="button" data-side="r" title="قص الزايد من اليمين" aria-label="قص الزايد من اليمين"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+      </span>
+      <button class="chip" id="cropReset" type="button">رجّع الأصل</button>
+      <button class="chip primary" id="cropDone" type="button">تم</button>
+    </span>
+  </div>
+  <div class="layerbar" id="slideBar" hidden>
+    <span class="nm" id="slideName"></span>
+    <span class="grpc">
+      <button class="chip" id="insBefore" type="button">زيد شريحة قبلها</button>
+      <button class="chip" id="insAfter" type="button">زيد شريحة بعدها</button>
+      <button class="chip danger" id="delSlide" type="button">احذف الشريحة</button>
+    </span>
+  </div>
+  <div class="hintbar" id="hint">اسحب لتحريك · ⇧ + كليك أو اسحب بالفاضي تختار أكثر من وحدة · الزوايا أو ⌥ + العجلة للتكبير · قرصة أو ⌘ + العجلة تكبّر العرض، والعجلة تحرّكه · كليك على رقم الشريحة لخياراتها</div>
+
+  <div class="actions">
+    <button class="btn" id="pickBtn" type="button">اختر صور وفيديو</button>
+    <button class="btn" id="textBtn" type="button">أضف نص</button>
+    <button class="btn" id="pvBtn" type="button" disabled>شوف الكاروسيل</button>
+    <button class="btn primary" id="saveBtn" type="button" disabled>احفظ الشرايح</button>
+    <button class="btn" id="clearBtn" type="button" hidden>ابدأ من جديد</button>
+  </div>
+  <input type="file" id="picker" multiple hidden
+    accept="image/*,video/*,.nef,.nrw,.arw,.cr2,.cr3,.raf,.dng,.orf,.rw2,.heic,.heif,.mov,.mp4,.m4v">
+  <div class="status" id="status" role="status"></div>
+</main>
+
+<div class="pv" id="pv" hidden role="dialog" aria-label="معاينة الكاروسيل" dir="rtl">
+  <div class="pvcard">
+    <div class="pvtop"><b>شكله وهو منشور</b><button class="chip" id="pvClose" type="button">سكّر</button></div>
+    <div class="pvstage" dir="ltr">
+      <canvas id="pc" aria-label="الشريحة الحالية"></canvas>
+      <span class="pvcount" id="pvCount">1/3</span>
+      <button class="pvarr l" id="pvPrev" type="button" aria-label="الشريحة اللي قبل">‹</button>
+      <button class="pvarr r" id="pvNext" type="button" aria-label="الشريحة اللي بعد">›</button>
+    </div>
+    <div class="dots" id="dots" dir="ltr"></div>
+  </div>
+</div>
+<div id="vids" aria-hidden="true"></div>
+
+<script>
+(async function(){
+'use strict';
+const $ = (id) => document.getElementById(id);
+const RAW = /\.(nef|nrw|arw|cr2|cr3|raf|dng|orf|rw2|pef|srw)$/i;
+const IMG = /\.(heic|heif|jpe?g|png|webp|avif|tiff?|gif|bmp)$/i;
+const VID = /\.(mov|mp4|m4v|webm)$/i;
+const RATIOS = { '4:5':[1080,1350], '1:1':[1080,1080], '3:4':[1080,1440] };
+const MAX_SLIDES = 20, FPS = 30, MAX_VIDEO_SEC = 60;
+const WORK = 7000, PREV = 1600; // export copy / on-screen copy (long side, px)
+const WIN = { titleBarStyle:'hiddenInset', dragHeight:34, width:1180, height:860, minWidth:760, minHeight:620 };
+const NOCROP = { l:0, t:0, r:0, b:0 };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const store = { get(k,d){ try{ return localStorage.getItem(k) ?? d }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} } };
+let ratio = store.get('ratio','4:5'); if(!RATIOS[ratio]) ratio='4:5';
+let bg = store.get('bg','#ffffff'); if(!/^#[0-9a-f]{6}$/i.test(bg)) bg='#ffffff';
+let N = 3, W = 1080, H = 1350, zoom = 1;
+let downloads = null; // saves as one zip in Downloads when the app may not write to disk itself (people the platform won't give full access)
+let desktop = null, canSave = false, home = '', tmpDir = '', busy = false, ffmpeg = '', ffprobe = '';
+const layers = [];           // what is on the strip, bottom to top
+const pool = new Map();      // every layer opened since the last «ابدأ من جديد» — undo brings them back from here
+let sels = [], cropL = null, slideSel = null, nextId = 1, clip = [];
+
+function status(t, kind){ const s=$('status'); s.className='status'+(kind&&kind!=='busy'?' '+kind:''); s.textContent=''; if(kind==='busy'){ const i=document.createElement('i'); i.className='spin'; s.append(i) } s.append(document.createTextNode(t)) }
+
+/* ---------- RAW: largest embedded JPEG (same reader as إطار الكاميرا) ---------- */
+function extractPreview(bytes){
+  const d = bytes; if(d.length < 16) return null;
+  const le = d[0]===0x49 && d[1]===0x49, be = d[0]===0x4d && d[1]===0x4d; if(!le && !be) return null;
+  const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  const u16 = (o)=>dv.getUint16(o,le), u32 = (o)=>dv.getUint32(o,le);
+  const found = [], seen = new Set();
+  const walk = (o, depth) => {
+    if(!o || o+2 > d.length || seen.has(o) || depth > 4 || seen.size > 64) return;
+    seen.add(o); const n = u16(o); if(o+2+n*12+4 > d.length) return;
+    let off=0, len=0;
+    for(let i=0;i<n;i++){
+      const e=o+2+i*12, tag=u16(e), typ=u16(e+2), cnt=u32(e+4), val = typ===3 ? u16(e+8) : u32(e+8);
+      if(tag===0x201) off=val; else if(tag===0x202) len=val;
+      else if(tag===0x14a){ if(cnt===1) walk(val,depth+1); else for(let k=0;k<cnt && val+4*k+4<=d.length;k++) walk(u32(val+4*k),depth+1) }
+    }
+    if(off && len && off+len<=d.length && d[off]===0xff && d[off+1]===0xd8) found.push({off,len});
+    walk(u32(o+2+n*12), depth);
+  };
+  walk(u32(4),0);
+  if(!found.length) return null;
+  found.sort((a,b)=>b.len-a.len);
+  return d.subarray(found[0].off, found[0].off+found[0].len);
+}
+function upright(bmp, o){
+  if(!o || o===1) return bmp;
+  const w=bmp.width, h=bmp.height, swap=o>=5, c=document.createElement('canvas');
+  c.width = swap?h:w; c.height = swap?w:h; const x=c.getContext('2d');
+  switch(o){ case 2:x.transform(-1,0,0,1,w,0);break; case 3:x.transform(-1,0,0,-1,w,h);break; case 4:x.transform(1,0,0,-1,0,h);break;
+    case 5:x.transform(0,1,1,0,0,0);break; case 6:x.transform(0,1,-1,0,h,0);break; case 7:x.transform(0,-1,-1,0,h,w);break; case 8:x.transform(0,-1,1,0,0,w);break }
+  x.drawImage(bmp,0,0); bmp.close?.(); return c;
+}
+const q = (p) => "'" + String(p).replace(/'/g, "'\\''") + "'";
+async function viaSips(bytes, name){
+  if(!canSave) throw new Error('needs-app');
+  const stamp = Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  const ext = (name.match(/\.[^.]+$/)||['.img'])[0];
+  const inP = `${tmpDir}/seamless-${stamp}${ext}`, outP = `${tmpDir}/seamless-${stamp}.jpg`;
+  await desktop.fs.writeFile(inP, bytes);
+  try{
+    const r = await desktop.childProcess.exec(`/usr/bin/sips -s format jpeg -s formatOptions 95 ${q(inP)} --out ${q(outP)}`, {timeout:120000});
+    if(r.code !== 0) throw new Error('sips');
+    return await createImageBitmap(new Blob([await desktop.fs.readFile(outP)], {type:'image/jpeg'}));
+  } finally { desktop.fs.rm(inP,{force:true}).catch(()=>{}); desktop.fs.rm(outP,{force:true}).catch(()=>{}) }
+}
+async function decodeImage(file, bytes){
+  if(RAW.test(file.name)){
+    const prev = extractPreview(bytes);
+    if(prev){ try{
+      const bmp = await createImageBitmap(new Blob([prev],{type:'image/jpeg'}), {imageOrientation:'none'});
+      if(Math.max(bmp.width,bmp.height) >= 1600){ const o=(await exifr.orientation(bytes).catch(()=>1))||1; return upright(bmp,o) }
+    }catch(e){} }
+    return viaSips(bytes, file.name);
+  }
+  try{ return await createImageBitmap(new Blob([bytes],{type:file.type||''})) }
+  catch(e){ return viaSips(bytes, file.name) }
+}
+function shrink(src, max, keep){
+  const s = Math.min(1, max/Math.max(src.width, src.height));
+  if(s===1) return src;
+  const c=document.createElement('canvas'); c.width=Math.round(src.width*s); c.height=Math.round(src.height*s);
+  const x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(src,0,0,c.width,c.height);
+  if(!keep) src.close?.();
+  return c;
+}
+
+/* ---------- camera frame: the same three frames as «إطار الكاميرا», drawn around the photo's crop ---------- */
+const FRAMES = { white:'أبيض', black:'أسود', film:'فيلم' }, FRAME_AR = 0.8;
+let fontsReady = null, frameOpen = false, lastFrame = 'white';
+function loadFonts(){ return fontsReady ||= Promise.race([document.fonts.load('500 15px "IBM Plex Mono"'), new Promise(r=>setTimeout(r,2500))]).catch(()=>{}) }
+const titleBrand = (t) => (t.length > 2 && t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t);
+const trimNum = (n, dp) => String(+n.toFixed(dp));
+function formatMeta(x){
+  x = x || {};
+  const make = String(x.Make || '').trim(); let model = String(x.Model || '').trim();
+  const brandWord = make.split(/\s+/)[0] || '';
+  let camera = model;
+  if(model && brandWord && !model.toLowerCase().startsWith(brandWord.toLowerCase()) && !/^apple$/i.test(brandWord)) camera = brandWord + ' ' + model;
+  if(camera){ const parts = camera.split(' '); parts[0] = titleBrand(parts[0]); camera = parts.join(' ') }
+  const isPhone = /^apple$/i.test(brandWord) || /iphone|pixel|galaxy/i.test(model);
+  let lens = String(x.LensModel || x.Lens || '').trim(); if(isPhone) lens = ''; lens = lens.replace(/\s+/g, ' ');
+  let focal = ''; const fl = isPhone && x.FocalLengthIn35mmFormat ? x.FocalLengthIn35mmFormat : x.FocalLength;
+  if(fl) focal = trimNum(+fl, +fl < 10 ? 1 : 0) + 'mm';
+  const fn = x.FNumber || (x.ApertureValue ? Math.pow(2, x.ApertureValue / 2) : 0);
+  const aperture = fn ? 'ƒ/' + trimNum(+fn, 1) : '';
+  let shutter = ''; const t = x.ExposureTime;
+  if(t) shutter = t >= 1 ? trimNum(t, 1) + 's' : '1/' + Math.round(1 / t) + 's';
+  const isoV = x.ISO || x.ISOSpeedRatings || x.PhotographicSensitivity || x.RecommendedExposureIndex;
+  const iso = isoV ? 'ISO ' + (Array.isArray(isoV) ? isoV[0] : isoV) : '';
+  let date = '', dateFilm = '', dt = x.DateTimeOriginal || x.CreateDate || x.DateTime;
+  if(typeof dt === 'string'){ const m = dt.match(/(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2})/); dt = m ? new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5]) : null }
+  if(dt instanceof Date && !isNaN(dt)){
+    const p = (n) => String(n).padStart(2, '0');
+    date = `${dt.getFullYear()}.${p(dt.getMonth()+1)}.${p(dt.getDate())}  ${p(dt.getHours())}:${p(dt.getMinutes())}`;
+    dateFilm = `'${p(dt.getFullYear() % 100)} ${p(dt.getMonth()+1)} ${p(dt.getDate())}`;
+  }
+  return { camera, lens, focal, aperture, shutter, iso, date, dateFilm };
+}
+const SANS = '-apple-system, system-ui, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const MONO = '"IBM Plex Mono", "SF Mono", Menlo, monospace';
+function fitIn(sw, sh, bw, bh){ const k = Math.min(bw/sw, bh/sh); return { w:Math.round(sw*k), h:Math.round(sh*k) } }
+function setFont(c, weight, px, family, spacing){ c.font = `${weight} ${px}px ${family}`; c.letterSpacing = spacing ? spacing + 'px' : '0px' }
+function drawPhoto(c, src, x, y, w, h, radius){
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  if(radius){ c.beginPath(); c.roundRect(x, y, w, h, radius); c.clip() }
+  c.drawImage(src, x, y, w, h); c.restore();
+}
+const joinT = (arr, sep) => arr.filter(Boolean).join(sep);
+function renderFrame(src, m, style, FW){
+  FW = Math.round(FW || 1080);
+  const FH = Math.round(FW * 1.25), u = FW / 1080;
+  const c = document.createElement('canvas'); c.width = FW; c.height = FH;
+  const x = c.getContext('2d'); x.textBaseline = 'alphabetic';
+  const sw = src.width, sh = src.height;
+  const settings = (sep) => joinT([m.focal, m.aperture, m.shutter, m.iso], sep);
+  if(style === 'film'){
+    x.fillStyle = '#f1eee8'; x.fillRect(0, 0, FW, FH);
+    const side = 50*u, pad = 92*u, minBg = 36*u;
+    const p = fitIn(sw, sh, FW - 2*side, FH - 2*pad - 2*minBg);
+    const stripH = p.h + 2*pad, sy = Math.round((FH - stripH) / 2);
+    x.fillStyle = '#16130f'; x.fillRect(0, sy, FW, stripH);
+    const hw = 27*u, hh = 19*u, pitch = 47.5*u, r = 3.5*u;
+    x.fillStyle = '#f1eee8';
+    for(const cy of [sy + 26*u, sy + stripH - 26*u]) for(let px = -pitch/2 + 14*u; px < FW; px += pitch){ x.beginPath(); x.roundRect(px, cy - hh/2, hw, hh, r); x.fill() }
+    const px = Math.round((FW - p.w) / 2), py = sy + pad;
+    drawPhoto(x, src, px, py, p.w, p.h, 4*u);
+    x.fillStyle = '#e09a3e'; setFont(x, 500, 15*u, MONO, 1.6*u);
+    const topY = py - 18*u, botY = py + p.h + 31*u;
+    x.textAlign = 'left';
+    x.fillText(joinT([m.camera.toUpperCase(), m.lens.toUpperCase()], '  ·  '), px, topY);
+    x.fillText(settings('   ').toUpperCase(), px, botY);
+    x.textAlign = 'right';
+    x.fillText(m.frameNo ? '▸ ' + m.frameNo : '▸', px + p.w, topY);
+    x.fillText(m.dateFilm, px + p.w, botY);
+    return c;
+  }
+  const dark = style === 'black';
+  x.fillStyle = dark ? '#000000' : '#ffffff'; x.fillRect(0, 0, FW, FH);
+  const M = 64*u, G = dark ? 40*u : 34*u, T = dark ? 96*u : 70*u;
+  const p = fitIn(sw, sh, FW - 2*M, FH - 2*M - G - T);
+  const py = Math.max(M, Math.round((FH - (p.h + G + T)) / 2 - 6*u)), px = Math.round((FW - p.w) / 2);
+  drawPhoto(x, src, px, py, p.w, p.h, 0);
+  const base = py + p.h + G;
+  if(dark){
+    const cx = FW / 2; x.textAlign = 'center';
+    x.fillStyle = '#f5f5f7'; setFont(x, 600, 19*u, SANS, 3.2*u); x.fillText(m.camera.toUpperCase(), cx, base + 18*u);
+    x.fillStyle = '#a1a1a6'; setFont(x, 400, 17*u, SANS, 0.4*u); x.fillText(settings('   ·   '), cx, base + 50*u);
+    x.fillStyle = '#6e6e73'; setFont(x, 400, 14*u, SANS, 0.3*u); x.fillText(joinT([m.lens, m.date], '   ·   '), cx, base + 77*u);
+    return c;
+  }
+  const Lx = px, Rx = px + p.w; let k = 1;
+  const width = () => {
+    setFont(x, 600, 22*u*k, SANS, 0); const a = x.measureText(m.camera).width;
+    setFont(x, 500, 18*u*k, SANS, 0.2*u); const b = x.measureText(settings('    ')).width;
+    setFont(x, 400, 16*u*k, SANS, 0); const c1 = x.measureText(m.lens).width, d1 = x.measureText(m.date).width;
+    return Math.max(a + b, c1 + d1) + 28*u;
+  };
+  while(k > 0.72 && width() > p.w) k -= 0.04;
+  const wide = width() > p.w, l = wide ? M : Lx, r = wide ? FW - M : Rx;
+  x.fillStyle = '#1d1d1f';
+  x.textAlign = 'left'; setFont(x, 600, 22*u*k, SANS, 0); x.fillText(m.camera, l, base + 20*u);
+  x.textAlign = 'right'; setFont(x, 500, 18*u*k, SANS, 0.2*u); x.fillText(settings('    '), r, base + 20*u);
+  x.fillStyle = '#86868b'; setFont(x, 400, 16*u*k, SANS, 0);
+  x.textAlign = 'left'; x.fillText(m.lens, l, base + 48*u);
+  x.textAlign = 'right'; x.fillText(m.date, r, base + 48*u);
+  return c;
+}
+async function readMeta(L){
+  if(L.meta) return L.meta;
+  let raw = null;
+  try{ raw = await exifr.parse(L.file, {tiff:true, exif:true, xmp:true, ifd1:false, makerNote:false, reviveValues:true}) }catch(e){}
+  const m = formatMeta(raw); m.frameNo = (L.name.match(/(\d{3,})/)||[])[1] || '';
+  return L.meta = m;
+}
+const framed = (L) => L.kind==='image' && !!L.frame;
+// the framed card is rebuilt only when the frame, crop, mirror or size changes; screen and export keep separate copies
+function bakeFrame(L, outW, forExport){
+  const cr = L.crop, slot = forExport ? 'fbx' : 'fb';
+  const key = `${L.frame}|${cr.l},${cr.t},${cr.r},${cr.b}|${L.flip?1:0}|${outW}|${fontsReady?1:0}`;
+  if(L[slot]?.key === key) return L[slot].c;
+  const src = forExport ? L.work : L.prev, sw0 = src.width, sh0 = src.height;
+  const inner = document.createElement('canvas');
+  inner.width = Math.max(1, Math.round((1-cr.l-cr.r)*sw0)); inner.height = Math.max(1, Math.round((1-cr.t-cr.b)*sh0));
+  const x = inner.getContext('2d'); x.imageSmoothingQuality = 'high';
+  if(L.flip){ x.translate(inner.width, 0); x.scale(-1, 1) }
+  x.drawImage(src, (L.flip ? cr.r : cr.l)*sw0, cr.t*sh0, inner.width, inner.height, 0, 0, inner.width, inner.height);
+  const c = renderFrame(inner, L.meta || formatMeta(null), L.frame, outW);
+  inner.width = inner.height = 0;
+  L[slot] = { key, c }; // a new object, so duplicates that share the old one keep theirs
+  return c;
+}
+function fitCard(L){ // a framed photo sits whole inside the slide it is mostly on
+  const k = clamp(Math.floor((L.x+L.w/2)/W), 0, N-1);
+  if(W/H > FRAME_AR){ L.h = H; L.w = H*FRAME_AR } else { L.w = W; L.h = W/FRAME_AR }
+  L.x = k*W + (W-L.w)/2; L.y = (H-L.h)/2; dirty = true;
+}
+function unsuspend(L){ // crop mode shows the bare photo; put the card back exactly where it was
+  if(!L?.frameHold) return;
+  L.frame = L.frameHold; Object.assign(L, L.cardBox); delete L.frameHold; delete L.cardBox; dirty = true;
+}
+async function setFrame(list, style){
+  const imgs = list.filter(L => L.kind==='image'); if(!imgs.length) return;
+  if(style){ lastFrame = style; status('أقرا بيانات الكاميرا', 'busy'); await loadFonts(); await Promise.all(imgs.map(readMeta)) }
+  let bare = 0;
+  for(const L of imgs){
+    if(style){
+      if(!L.frame) L.preBox = { x:L.x, y:L.y, w:L.w, h:L.h };
+      L.frame = style; fitCard(L);
+      if(!L.meta.camera && !L.meta.focal && !L.meta.iso) bare++;
+    } else if(L.frame){
+      L.frame = null;
+      const B = L.preBox;
+      if(B && Math.abs(B.w/B.h - ar(L)) < 0.01) Object.assign(L, B); else fillSlide(L);
+    }
+  }
+  refresh(); bars(); record();
+  const n = imgs.length, what = n===1 ? 'الصورة' : n===2 ? 'الصورتين' : `${n} ${n<=10?'صور':'صورة'}`;
+  if(!style) status(`شلت الإطار من ${what}`, 'ok');
+  else if(bare) status(bare===n ? (n===1 ? 'هالصورة ما فيها بيانات كاميرا، فالإطار طلع بلا كتابة' : 'هالصور ما فيها بيانات كاميرا، فالإطار طلع بلا كتابة') : `حطيت الإطار، بس ${bare} منها ما فيها بيانات كاميرا`, 'err');
+  else status(`حطيت إطار ${FRAMES[style]} على ${what}`, 'ok');
+}
+
+/* ---------- view: world units are output pixels; slide k spans x∈[kW,(k+1)W], y∈[0,H] ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let s = 1, dpr = 1, dirty = true, guides = [], marquee = null, labelRects = [];
+const PADX = () => W*0.42, PADT = () => H*0.07, PADB = () => H*0.12;
+let theme = {};
+function readTheme(){ const cs=getComputedStyle(document.documentElement); for(const k of ['well','line','accent','fg','muted']) theme[k]=cs.getPropertyValue('--'+k).trim(); dirty=true }
+/* the canvas always fills the frame; the view is a centre point + scale, so anything hanging off a slide stays in sight */
+let cw = 0, chh = 0, vcx = 0, vcy = 0, follow = true;
+function fitScale(){ return Math.min(chh / (H + PADT() + PADB()), Math.max(cw / (N*W + 2*PADX()), 170/W)) }
+function recenter(){ vcx = N*W/2; vcy = (H + PADB() - PADT())/2 }
+function layout(){
+  [W,H] = RATIOS[ratio];
+  const wrap = $('wrap');
+  cw = Math.max(200, wrap.clientWidth - 3); chh = Math.max(160, wrap.clientHeight - 3);
+  s = fitScale() * zoom;               // zoom 100٪ = the whole strip fits the window (slides never smaller than 170px)
+  if(follow) recenter(); else clampView();
+  dpr = window.devicePixelRatio || 1;
+  cv.style.width = cw+'px'; cv.style.height = chh+'px';
+  cv.width = Math.round(cw*dpr); cv.height = Math.round(chh*dpr);
+  $('countOut').textContent = N;
+  $('minusBtn').disabled = N<=1; $('plusBtn').disabled = N>=MAX_SLIDES;
+  $('zoomOut').textContent = Math.round(zoom*100)+'٪';
+  dirty = true;
+}
+function clampView(){ vcx = clamp(vcx, -PADX(), N*W + PADX()); vcy = clamp(vcy, -H*0.6, H*1.6) }
+function setZoom(z, cx, cy){
+  z = clamp(z, 0.3, 6);
+  const r = cv.getBoundingClientRect();
+  if(cx == null){ cx = r.left + cw/2; cy = r.top + chh/2 }
+  const p = toWorld({clientX:cx, clientY:cy});   // keep the point under the cursor still
+  zoom = z; follow = Math.abs(z-1) < 1e-4;
+  s = fitScale() * zoom;
+  if(follow) recenter(); else { vcx = p.x - (cx - r.left - cw/2)/s; vcy = p.y - (cy - r.top - chh/2)/s }
+  layout();
+}
+function pan(dx, dy){
+  if(follow && (N*W + 2*PADX())*s <= cw+1 && (H + PADT() + PADB())*s <= chh+1) return; // everything already in view
+  vcx += dx/s; vcy += dy/s; follow = false; clampView(); dirty = true }
+function toWorld(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left-cw/2)/s + vcx, y:(e.clientY-r.top-chh/2)/s + vcy } }
+function visibleSlide(){ return clamp(Math.floor(vcx/W), 0, N-1) }
+
+/* ---------- layer drawing: crop is kept in on-screen terms (l = cut from the left as you see it) ---------- */
+const mctx = document.createElement('canvas').getContext('2d');
+const fontOf = (L) => `${L.bold?700:500} ${L.size}px -apple-system, system-ui, "SF Arabic", "Geeza Pro", sans-serif`;
+function measure(L){ mctx.font = fontOf(L); mctx.direction='rtl'; const m = mctx.measureText(L.text || ' '); L.w = Math.max(L.size*0.6, m.width + L.size*0.3); L.h = L.size*1.35 }
+function ar(L){ if(L.kind==='text') return L.w/L.h; if(framed(L)) return FRAME_AR; const c=L.crop; return ((1-c.l-c.r)*L.w0) / ((1-c.t-c.b)*L.h0) }
+function fullRect(L){ const c=L.crop, fw=L.w/(1-c.l-c.r), fh=L.h/(1-c.t-c.b); return { x:L.x-c.l*fw, y:L.y-c.t*fh, w:fw, h:fh } }
+function srcOf(L, forExport){ return L.kind==='video' ? L.el : (forExport ? L.work : L.prev) }
+function drawLayer(c, L, ox, forExport){
+  if(L.kind==='text'){
+    c.save(); c.font=fontOf(L); c.fillStyle=L.color; c.textAlign='center'; c.textBaseline='middle'; c.direction='rtl';
+    c.fillText(L.text, L.x-ox+L.w/2, L.y+L.h/2); c.restore(); return;
+  }
+  if(framed(L)){ c.drawImage(bakeFrame(L, forExport ? clamp(Math.round(L.w), 1080, 4320) : 1280, forExport), L.x-ox, L.y, L.w, L.h); return }
+  let src;
+  if(L.kind==='video' && L.el.readyState < 2){ // between loops: keep the last good frame instead of flashing
+    src = L.poster; if(!src){ c.fillStyle='#555'; c.fillRect(L.x-ox,L.y,L.w,L.h); return }
+  } else { if(L.kind==='video' && !forExport) grabPoster(L); src = srcOf(L, forExport) }
+  const sw0 = src.videoWidth || src.width, sh0 = src.videoHeight || src.height, cr = L.crop;
+  const sx = (L.flip ? cr.r : cr.l)*sw0, sy = cr.t*sh0, sw = (1-cr.l-cr.r)*sw0, sh = (1-cr.t-cr.b)*sh0;
+  if(L.flip){ c.save(); c.translate(L.x-ox+L.w, L.y); c.scale(-1,1); c.drawImage(src, sx,sy,sw,sh, 0,0,L.w,L.h); c.restore() }
+  else c.drawImage(src, sx,sy,sw,sh, L.x-ox,L.y,L.w,L.h);
+}
+function grabPoster(L){
+  const now = performance.now(); if(L.posterAt && now - L.posterAt < 500) return; L.posterAt = now;
+  const sc = Math.min(1, 640/Math.max(L.w0,L.h0));
+  if(!L.poster){ L.poster = document.createElement('canvas'); L.poster.width = Math.round(L.w0*sc); L.poster.height = Math.round(L.h0*sc) }
+  L.poster.getContext('2d').drawImage(L.el, 0, 0, L.poster.width, L.poster.height);
+}
+function inSlide(L, k){ return L.x < (k+1)*W && L.x+L.w > k*W && L.y < H && L.y+L.h > 0 }
+function slideHasVideo(k){ return layers.some(L => L.kind==='video' && inSlide(L,k)) }
+function cropHandles(L){ const xs=[L.x,L.x+L.w/2,L.x+L.w], ys=[L.y,L.y+L.h/2,L.y+L.h], out=[]; for(let i=0;i<3;i++) for(let j=0;j<3;j++) if(i!==1||j!==1) out.push({hx:i,hy:j,x:xs[i],y:ys[j]}); return out }
+function draw(){
+  dirty = false;
+  if(cropL) trimButtons();
+  const k1 = dpr*s;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = theme.well; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(k1,0,0,k1, dpr*(cw/2 - vcx*s), dpr*(chh/2 - vcy*s));
+  const total = N*W;
+  ctx.save(); ctx.shadowColor='rgba(0,0,0,.18)'; ctx.shadowBlur=24/s; ctx.shadowOffsetY=6/s;
+  ctx.fillStyle = bg; ctx.fillRect(0,0,total,H); ctx.restore();
+  // ghost: whatever hangs outside the slides shows faintly
+  ctx.globalAlpha = .28; for(const L of layers) drawLayer(ctx,L,0); ctx.globalAlpha = 1;
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,total,H); ctx.clip();
+  ctx.fillStyle = bg; ctx.fillRect(0,0,total,H);
+  for(const L of layers) drawLayer(ctx,L,0);
+  ctx.restore();
+  // crop: the whole picture faintly, the part you keep sharp
+  if(cropL){
+    ctx.globalAlpha = .35; drawLayer(ctx, {...cropL, ...fullRect(cropL), crop:NOCROP}, 0); ctx.globalAlpha = 1;
+    drawLayer(ctx, cropL, 0);
+  }
+  // slide cuts
+  ctx.lineWidth = 1.5/s;
+  for(let k=1;k<N;k++){
+    ctx.setLineDash([]); ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.moveTo(k*W,0); ctx.lineTo(k*W,H); ctx.stroke();
+    ctx.setLineDash([7/s,6/s]); ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.moveTo(k*W,0); ctx.lineTo(k*W,H); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.strokeStyle=theme.line; ctx.lineWidth=1/s; ctx.strokeRect(0,0,total,H);
+  if(slideSel!=null){ ctx.strokeStyle=theme.accent; ctx.lineWidth=3/s; ctx.strokeRect(slideSel*W+1.5/s, 1.5/s, W-3/s, H-3/s) }
+  // labels under each slide (click one for its options)
+  ctx.font = `600 ${13/s}px -apple-system, system-ui, "SF Arabic", sans-serif`; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.direction='rtl';
+  labelRects = [];
+  for(let k=0;k<N;k++){
+    const v = slideHasVideo(k), on = slideSel===k;
+    const label = `${k+1} · ${v ? 'فيديو' : 'صورة'}`, tw = ctx.measureText(label).width, cx = k*W + W/2, ty = H + 10/s;
+    const R = { x:cx-tw/2-10/s, y:ty-4/s, w:tw+20/s, h:23/s }; labelRects.push(R);
+    ctx.fillStyle = on ? theme.accent : theme.well; ctx.beginPath(); ctx.roundRect(R.x, R.y, R.w, R.h, 11/s); ctx.fill();
+    ctx.fillStyle = on ? '#fff' : v ? theme.accent : theme.muted;
+    ctx.fillText(label, cx, ty);
+  }
+  if(!layers.length){
+    ctx.fillStyle = isDark(bg) ? 'rgba(255,255,255,.75)' : 'rgba(0,0,0,.55)';
+    ctx.textBaseline='middle';
+    ctx.font = `600 ${17/s}px -apple-system, system-ui, "SF Arabic", sans-serif`;
+    ctx.fillText('اسحب صورك وفيديوهاتك هني', total/2, H/2 - 14/s);
+    ctx.font = `${12.5/s}px -apple-system, system-ui, "SF Arabic", sans-serif`;
+    ctx.fillText('صورة عريضة تقدر تمدّها على أكثر من شريحة · أي شريحة يدخلها فيديو تنحفظ فيديو', total/2, H/2 + 14/s);
+  }
+  // guides + selection
+  ctx.strokeStyle = theme.accent; ctx.lineWidth = 1.2/s;
+  for(const g of guides){ ctx.beginPath(); if(g.x!=null){ ctx.moveTo(g.x,-1e5); ctx.lineTo(g.x,1e5) } else { ctx.moveTo(-1e5,g.y); ctx.lineTo(1e5,g.y) } ctx.stroke() }
+  const r = 6/s;
+  if(cropL){
+    ctx.lineWidth = 2/s; ctx.setLineDash([8/s,5/s]); ctx.strokeRect(cropL.x,cropL.y,cropL.w,cropL.h); ctx.setLineDash([]);
+    for(const h of cropHandles(cropL)){ ctx.fillStyle='#fff'; ctx.fillRect(h.x-r,h.y-r,2*r,2*r); ctx.strokeRect(h.x-r,h.y-r,2*r,2*r) }
+  } else {
+    ctx.lineWidth = 2/s;
+    for(const L of sels) ctx.strokeRect(L.x,L.y,L.w,L.h);
+    if(sels.length===1) for(const [hx,hy] of corners(sels[0])){ ctx.fillStyle='#fff'; ctx.fillRect(hx-r,hy-r,2*r,2*r); ctx.strokeRect(hx-r,hy-r,2*r,2*r) }
+  }
+  if(marquee){
+    ctx.fillStyle='rgba(10,132,255,.12)'; ctx.fillRect(marquee.x,marquee.y,marquee.w,marquee.h);
+    ctx.lineWidth=1/s; ctx.strokeRect(marquee.x,marquee.y,marquee.w,marquee.h);
+  }
+}
+function corners(L){ return [[L.x,L.y],[L.x+L.w,L.y],[L.x,L.y+L.h],[L.x+L.w,L.y+L.h]] }
+function isDark(hex){ const n=parseInt(hex.slice(1),16); return (0.299*(n>>16) + 0.587*(n>>8&255) + 0.114*(n&255)) < 140 }
+function loop(){
+  const vids = layers.some(L=>L.kind==='video');
+  if(dirty || vids) draw();
+  if(pvOpen) drawPreview();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- history: every committed change is a snapshot of positions; layers themselves stay in the pool ---------- */
+let undoS = [], redoS = [], lastState = '', soonT = 0;
+function stateNow(){
+  return JSON.stringify({ N, bg, items: layers.map(L => ({ id:L.id, x:L.x, y:L.y, w:L.w, h:L.h, flip:!!L.flip, crop:L.crop,
+    text:L.text, size:L.size, color:L.color, bold:L.bold, sound:L.sound, frame:L.frame||null })) });
+}
+function record(){
+  clearTimeout(soonT); soonT = 0;
+  const cur = stateNow(); if(cur === lastState) return;
+  undoS.push(lastState); if(undoS.length > 150) undoS.shift();
+  redoS = []; lastState = cur; histBtns();
+}
+function recordSoon(){ clearTimeout(soonT); soonT = setTimeout(record, 400) }
+function restore(str){
+  const st = JSON.parse(str);
+  N = st.N; bg = st.bg; layers.length = 0;
+  for(const it of st.items){ const L = pool.get(it.id); if(!L) continue; delete L.frameHold; delete L.cardBox; Object.assign(L, it); layers.push(L) }
+  lastState = str; cropL = null; select(null); slideSel = null;
+  syncVideos(); segs(); layout(); refresh(); bars();
+}
+function undo(){ if(soonT) record(); if(!undoS.length) return; redoS.push(lastState); restore(undoS.pop()); histBtns() }
+function redo(){ if(!redoS.length) return; undoS.push(lastState); restore(redoS.pop()); histBtns() }
+function histBtns(){ $('undoBtn').disabled = !undoS.length; $('redoBtn').disabled = !redoS.length }
+
+/* ---------- layers ---------- */
+function place(L, k){
+  const a = ar(L);
+  L.h = H; L.w = H*a;
+  if(L.w < W){ L.w = W; L.h = W/a }          // narrower than a slide: cover the slide
+  L.x = L.w > W*1.02 ? k*W : k*W + (W-L.w)/2; // wider: start at this slide and run to the right
+  L.y = (H-L.h)/2;
+}
+function fillSlide(L){
+  if(L.kind==='text') return;
+  if(framed(L)) return fitCard(L);
+  const k = clamp(Math.floor((L.x+L.w/2)/W), 0, N-1), a = ar(L);
+  if(W/H > a){ L.w=W; L.h=W/a } else { L.h=H; L.w=H*a }
+  L.x = k*W + (W-L.w)/2; L.y = (H-L.h)/2; dirty = true;
+}
+const selected = (L) => sels.includes(L);
+function select(list){
+  sels = (Array.isArray(list) ? list : list ? [list] : []).filter((L,i,a) => L && a.indexOf(L)===i);
+  if(cropL && !(sels.length===1 && sels[0]===cropL)){ unsuspend(cropL); cropL = null }
+  if(!sels.some(L => L.kind==='image')) frameOpen = false;
+  if(sels.length) slideSel = null;
+  bars(); dirty = true;
+}
+function bars(){
+  const one = sels.length===1 ? sels[0] : null, media = sels.filter(L => L.kind!=='text');
+  $('layerBar').hidden = !sels.length;
+  $('slideBar').hidden = slideSel==null;
+  if(slideSel!=null){
+    $('slideName').textContent = `الشريحة ${slideSel+1}`;
+    $('insBefore').disabled = $('insAfter').disabled = N>=MAX_SLIDES; $('delSlide').disabled = N<=1;
+  }
+  if(!sels.length) return;
+  $('cropTools').hidden = !cropL; $('normTools').hidden = !!cropL || frameOpen;
+  $('frameTools').hidden = !!cropL || !frameOpen;
+  $('textTools').hidden = !!cropL || frameOpen || !(one && one.kind==='text');
+  const imgs = sels.filter(L => L.kind==='image');
+  $('frameBtn').hidden = !imgs.length;
+  const cur = imgs.length && imgs.every(L => (L.frame||'') === (imgs[0].frame||'')) ? (imgs[0].frame||'') : null;
+  for(const b of $('frameSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === cur));
+  const n = sels.length;
+  $('layerName').textContent = cropL ? 'قص: ' + cropL.name : one ? (one.kind==='text' ? '' : one.name) : n===2 ? 'عنصرين مختارين' : `${n} ${n<=10?'عناصر':'عنصر'} مختارة`;
+  $('fillBtn').hidden = $('cropBtn').hidden = !(one && one.kind!=='text');
+  $('flipBtn').hidden = !media.length;
+  $('soundBtn').hidden = !(one && one.kind==='video');
+  if(one?.kind==='video'){ $('soundBtn').setAttribute('aria-pressed', String(one.sound)); $('soundBtn').textContent = one.sound ? 'الصوت: شغّال' : 'الصوت: طافي' }
+  if(one?.kind==='text'){
+    if(document.activeElement !== $('textIn')) $('textIn').value = one.text;
+    $('colorIn').value = one.color; $('boldBtn').setAttribute('aria-pressed', String(!!one.bold));
+  }
+}
+function syncVideos(){
+  const live = new Set(layers.filter(L=>L.kind==='video').map(L=>L.el));
+  for(const L of pool.values()) if(L.kind==='video'){ if(live.has(L.el)) L.el.play().catch(()=>{}); else L.el.pause() }
+}
+function removeLayers(list){
+  if(!list.length) return;
+  for(const L of list){ const i = layers.indexOf(L); if(i>=0) layers.splice(i,1) }
+  select(null); syncVideos(); refresh(); record();
+}
+function duplicate(list, dx=40, dy=40){
+  list = list.filter(L => pool.has(L.id)); if(!list.length) return;
+  const copies = list.map(L => { const C = { ...L, id: nextId++, crop: {...L.crop}, x: L.x+dx, y: L.y+dy, posterAt: 0 }; pool.set(C.id, C); return C });
+  layers.push(...copies); syncVideos(); select(copies); grow(); refresh(); record();
+}
+function flip(list){
+  for(const L of list){ if(L.kind==='text') continue; L.flip = !L.flip; const c=L.crop; [c.l, c.r] = [c.r, c.l] }
+  dirty = true; record();
+}
+function restack(dir){ // keep the chosen ones in their order, move them one step up or down
+  const idx = sels.map(L => layers.indexOf(L)).sort((a,b) => dir>0 ? b-a : a-b);
+  for(const i of idx){ const j = i+dir; if(j<0 || j>=layers.length || sels.includes(layers[j])) continue; [layers[i], layers[j]] = [layers[j], layers[i]] }
+  dirty = true; record();
+}
+function addText(){
+  const k = slideSel ?? visibleSlide();
+  const L = { id: nextId++, kind:'text', name:'نص', text:'اكتب هني', size: Math.round(H*0.075), color: isDark(bg) ? '#ffffff' : '#111111',
+    bold: true, crop: {...NOCROP}, flip: false };
+  measure(L); L.x = k*W + (W-L.w)/2; L.y = H*0.1;
+  pool.set(L.id, L); layers.push(L); select(L); refresh(); record();
+  $('textIn').focus(); $('textIn').select();
+}
+function retext(L, fn){ const cx = L.x+L.w/2, cy = L.y+L.h/2; fn(); measure(L); L.x = cx-L.w/2; L.y = cy-L.h/2; dirty = true }
+function scaleLayer(L, f, p){
+  const ow = L.w, oh = L.h;
+  if(L.kind==='text'){ L.size = Math.max(12, L.size*f); measure(L) }
+  else { const nw = Math.max(40, L.w*f); L.h = L.h*nw/L.w; L.w = nw }
+  L.x = p.x - (p.x-L.x)*L.w/ow; L.y = p.y - (p.y-L.y)*L.h/oh; dirty = true;
+}
+function refresh(){
+  $('saveBtn').disabled = busy || !layers.length;
+  $('pvBtn').disabled = !layers.length;
+  $('clearBtn').hidden = !pool.size;
+  dirty = true;
+}
+/* slides: add an empty one at a spot, or take one out (what sits only in it goes; what is after it moves back) */
+function insertSlide(at){
+  if(N>=MAX_SLIDES) return;
+  for(const L of layers) if(L.x + L.w/2 > at*W) L.x += W;
+  N++; slideSel = at; layout(); bars(); record();
+}
+function deleteSlide(k){
+  if(N<=1) return;
+  for(const L of layers.slice()) if(L.x >= k*W-1 && L.x+L.w <= (k+1)*W+1) layers.splice(layers.indexOf(L),1);
+  for(const L of layers) if(L.x + L.w/2 > (k+1)*W) L.x -= W;
+  N--; slideSel = null; select(null); syncVideos(); layout(); refresh(); bars(); record();
+}
+
+/* ---------- loading files ---------- */
+const queue = []; let loading = false, lastPlaced = null;
+const afterLayer = (L) => Math.ceil((L.x+L.w)/W - 0.02);
+async function load(files, dropX){
+  files = [...files].filter(f => /^(image|video)\//.test(f.type) || RAW.test(f.name) || IMG.test(f.name) || VID.test(f.name));
+  if(!files.length){ if(!loading) status('هذا الملف مو صورة ولا فيديو.', 'err'); return }
+  // first file goes where it was dropped (or after what is already there); the rest follow it slide by slide
+  let k = dropX != null ? clamp(Math.floor(dropX/W), 0, N-1)
+        : layers.length ? Math.max(...layers.filter(L=>L.kind!=='text').map(afterLayer), 0) : 0;
+  files.forEach((f, i) => queue.push({ f, k: i===0 ? k : null }));
+  if(loading) return;
+  loading = true;
+  const failed = []; let i = 0;
+  while(queue.length){
+    const item = queue.shift(); const f = item.f; i++;
+    status(i+queue.length>1 ? `أفتح ${i} من ${i+queue.length}` : `أفتح ${f.name}`, 'busy');
+    try{
+      const L = await openFile(f);
+      const slot = item.k != null ? item.k : lastPlaced ? afterLayer(lastPlaced) : 0;
+      place(L, Math.min(slot, MAX_SLIDES-1));
+      // new pictures go under any text so headlines stay on top
+      const firstText = layers.findIndex(x => x.kind==='text');
+      if(firstText >= 0) layers.splice(firstText, 0, L); else layers.push(L);
+      pool.set(L.id, L); lastPlaced = L;
+      grow(); select(L); refresh(); record();
+    }catch(e){
+      console.error(e);
+      failed.push(f.name + (String(e.message).startsWith('needs-app') ? (desktop?.fs ? ' (هالصيغة تحتاج «الوصول الكامل»، حوّلها لـJPG)' : ' (يحتاج التطبيق المثبّت)') : ''));
+    }
+  }
+  loading = false;
+  if(failed.length) status(`ما قدرت أفتح: ${failed.join('، ')}`, 'err');
+  else status('رتّبها مثل ما تبي، وبعدين احفظ الشرايح', '');
+}
+async function openFile(f){
+  const isVid = /^video\//.test(f.type) || VID.test(f.name);
+  const L = { id: nextId++, name: f.name, file: f, kind: isVid ? 'video' : 'image', crop: {...NOCROP}, flip: false, cache: {} };
+  if(isVid){
+    const el = document.createElement('video');
+    el.muted = true; el.loop = true; el.playsInline = true; el.preload = 'auto';
+    $('vids').append(el);
+    el.src = URL.createObjectURL(f);
+    await new Promise((res, rej) => { el.onloadeddata = res; el.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('video-timeout')), 30000) });
+    el.play().catch(()=>{});
+    L.el = el; L.w0 = el.videoWidth; L.h0 = el.videoHeight; L.dur = el.duration; L.sound = true;
+  } else {
+    if((RAW.test(f.name) || /\.(heic|heif)$/i.test(f.name)) && !canSave) await ensureAccess();
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const img = await decodeImage(f, bytes);
+    L.work = shrink(img, WORK);
+    L.prev = shrink(L.work, PREV, true);
+    L.w0 = L.work.width; L.h0 = L.work.height;
+  }
+  return L;
+}
+
+/* ---------- trim: cut what sticks out past the slides the photo is meant for ---------- */
+function keepSpan(L){ // slides the photo covers more than half of; a small photo keeps the slide it covers most
+  const r = L.x+L.w, cov = []; let best = 0, bestK = 0;
+  for(let k=0;k<N;k++){ const o = Math.min(r,(k+1)*W) - Math.max(L.x,k*W); if(o > W/2) cov.push(k); if(o > best){ best = o; bestK = k } }
+  const a = cov.length ? cov[0] : bestK, b = cov.length ? cov[cov.length-1] : bestK;
+  return { x0:a*W, x1:(b+1)*W };
+}
+function trimCuts(L){
+  const K = keepSpan(L);
+  return { l:Math.max(0, K.x0 - L.x), r:Math.max(0, L.x+L.w - K.x1), t:Math.max(0, -L.y), b:Math.max(0, L.y+L.h - H) };
+}
+function trim(side){
+  const L = cropL; if(!L) return;
+  const cut = trimCuts(L), F = fullRect(L), c = L.crop, MIN = 0.04;
+  for(const k of side==='all' ? ['l','r','t','b'] : [side]){
+    const span = k==='l'||k==='r' ? F.w : F.h, other = {l:'r',r:'l',t:'b',b:'t'}[k];
+    c[k] = clamp(c[k] + cut[k]/span, 0, 1 - c[other] - MIN);
+  }
+  L.x = F.x + c.l*F.w; L.w = (1-c.l-c.r)*F.w; L.y = F.y + c.t*F.h; L.h = (1-c.t-c.b)*F.h;
+  dirty = true; trimButtons();
+}
+let trimKey = '';
+function trimButtons(){
+  const cut = cropL ? trimCuts(cropL) : {l:0,r:0,t:0,b:0}, on = (v) => v > 0.5;
+  const key = ['l','t','b','r'].map(k => on(cut[k]) ? 1 : 0).join('');
+  if(key === trimKey) return; trimKey = key;
+  for(const b of $('trimPad').children){ const sd = b.dataset.side; b.disabled = sd==='all' ? !key.includes('1') : !on(cut[sd]) }
+}
+
+/* ---------- pointer: move (one or many), resize from corners, crop, marquee, view zoom ---------- */
+let drag = null;
+const inside = (p, L) => p.x>=L.x && p.x<=L.x+L.w && p.y>=L.y && p.y<=L.y+L.h;
+function hitLayer(p){ for(let i=layers.length-1;i>=0;i--) if(inside(p, layers[i])) return layers[i]; return null }
+function hitCorner(p){
+  if(sels.length!==1 || cropL) return null;
+  const r = 10/s, cs = corners(sels[0]);
+  for(let i=0;i<4;i++) if(Math.abs(p.x-cs[i][0])<=r && Math.abs(p.y-cs[i][1])<=r) return i;
+  return null;
+}
+function hitCrop(p){ const r = 10/s; return cropHandles(cropL).find(h => Math.abs(p.x-h.x)<=r && Math.abs(p.y-h.y)<=r) || null }
+function hitLabel(p){ return labelRects.findIndex(R => p.x>=R.x && p.x<=R.x+R.w && p.y>=R.y && p.y<=R.y+R.h) }
+function bbox(list){ const x=Math.min(...list.map(L=>L.x)), y=Math.min(...list.map(L=>L.y)); return { x, y, w:Math.max(...list.map(L=>L.x+L.w))-x, h:Math.max(...list.map(L=>L.y+L.h))-y } }
+function snapBox(B){
+  guides = []; const t = 8/s;
+  const xs = []; for(let k=0;k<=N;k++){ xs.push(k*W); if(k<N) xs.push(k*W+W/2) }
+  let best = null;
+  for(const [edge, off] of [[B.x,0],[B.x+B.w/2,B.w/2],[B.x+B.w,B.w]]) for(const gx of xs){ const d=Math.abs(edge-gx); if(d<t && (!best||d<best.d)) best={d,x:gx-off,g:gx} }
+  if(best){ B.x = best.x; guides.push({x:best.g}) }
+  best = null;
+  for(const [edge, off] of [[B.y,0],[B.y+B.h/2,B.h/2],[B.y+B.h,B.h]]) for(const gy of [0,H/2,H]){ const d=Math.abs(edge-gy); if(d<t && (!best||d<best.d)) best={d,y:gy-off,g:gy} }
+  if(best){ B.y = best.y; guides.push({y:best.g}) }
+}
+// cropping zooms the view out (never in) so the whole picture and its handles are in sight; done puts the view back
+let viewBefore = null;
+function showRect(R){
+  const need = Math.min(chh/(R.h*1.12), cw/(R.w*1.12));
+  if(need >= s) return false;
+  zoom = need/fitScale(); follow = false; s = need; vcx = R.x + R.w/2; vcy = R.y + R.h/2; layout(); return true;
+}
+function startCrop(){
+  const L = sels[0]; if(sels.length!==1 || L.kind==='text') return;
+  if(framed(L)){
+    const B = L.cardBox = { x:L.x, y:L.y, w:L.w, h:L.h }; L.frameHold = L.frame; L.frame = null;
+    const a = ar(L), bw = B.w*0.86, bh = B.h*0.78; let w = bw, h = bw/a; if(h > bh){ h = bh; w = bh*a }
+    L.w = w; L.h = h; L.x = B.x + (B.w-w)/2; L.y = B.y + (B.h-h)/2;
+  }
+  cropL = L; trimKey = ''; trimButtons(); const before = { zoom, follow, vcx, vcy };
+  viewBefore = showRect(fullRect(L)) ? before : null;
+  bars(); dirty = true;
+}
+function endCrop(){
+  if(!cropL) return; unsuspend(cropL); cropL = null;
+  if(viewBefore){ ({ zoom, follow, vcx, vcy } = viewBefore); viewBefore = null; layout() }
+  bars(); dirty = true; grow(); record();
+}
+cv.addEventListener('pointerdown', e => {
+  if(e.button !== 0) return;
+  const p = toWorld(e);
+  if(cropL){
+    const h = hitCrop(p);
+    if(h){ cv.setPointerCapture(e.pointerId); drag = { mode:'crop', L:cropL, hx:h.hx, hy:h.hy, F:fullRect(cropL) }; return }
+    if(inside(p, cropL)){ cv.setPointerCapture(e.pointerId); drag = { mode:'pan', L:cropL, px:p.x, py:p.y, c0:{...cropL.crop}, F:fullRect(cropL) }; return }
+    endCrop();
+  }
+  const lab = hitLabel(p);
+  if(lab >= 0){ select(null); slideSel = slideSel===lab ? null : lab; bars(); dirty = true; return }
+  const corner = hitCorner(p);
+  if(corner != null){
+    const L = sels[0], cs = corners(L), opp = cs[3-corner];
+    cv.setPointerCapture(e.pointerId);
+    drag = { mode:'resize', L, ax:opp[0], ay:opp[1], sx: corner%2 ? 1 : -1, sy: corner<2 ? -1 : 1 };
+    return;
+  }
+  const L = hitLayer(p);
+  cv.setPointerCapture(e.pointerId);
+  if(!L){ // empty spot: drag a box to pick several
+    if(!e.shiftKey){ select(null); if(slideSel!=null){ slideSel = null; bars() } }
+    drag = { mode:'marquee', x0:p.x, y0:p.y, base: e.shiftKey ? sels.slice() : [] };
+    return;
+  }
+  if(e.shiftKey){
+    if(selected(L)){ select(sels.filter(x => x!==L)); drag = null; return }
+    select([...sels, L]);
+  } else if(!selected(L)) select(L);
+  drag = { mode:'move', items: sels.map(x => ({ L:x, x0:x.x, y0:x.y })), px:p.x, py:p.y, B:bbox(sels) };
+});
+cv.addEventListener('pointermove', e => {
+  const p = toWorld(e);
+  if(!drag){
+    let c = 'default';
+    if(cropL){ const h = hitCrop(p); c = h ? (h.hx===1 ? 'ns-resize' : h.hy===1 ? 'ew-resize' : h.hx===h.hy ? 'nwse-resize' : 'nesw-resize') : inside(p,cropL) ? 'move' : 'default' }
+    else { const k = hitCorner(p); c = k!=null ? (k===0||k===3 ? 'nwse-resize' : 'nesw-resize') : hitLabel(p)>=0 ? 'pointer' : hitLayer(p) ? 'grab' : 'default' }
+    cv.style.cursor = c; return;
+  }
+  if(drag.mode==='move'){
+    let dx = p.x-drag.px, dy = p.y-drag.py;
+    const B = { ...drag.B, x: drag.B.x+dx, y: drag.B.y+dy };
+    if(!e.metaKey){ snapBox(B); dx = B.x-drag.B.x; dy = B.y-drag.B.y } else guides = [];
+    for(const it of drag.items){ it.L.x = it.x0+dx; it.L.y = it.y0+dy }
+    cv.style.cursor = 'grabbing';
+  } else if(drag.mode==='resize'){
+    const L = drag.L, a = ar(L);
+    const w = Math.max(40, Math.max(Math.abs(p.x-drag.ax), Math.abs(p.y-drag.ay)*a));
+    if(L.kind==='text'){ L.size = Math.max(12, L.size*w/L.w); measure(L) } else { L.w = w; L.h = w/a }
+    L.x = drag.sx>0 ? drag.ax : drag.ax - L.w;
+    L.y = drag.sy>0 ? drag.ay : drag.ay - L.h;
+  } else if(drag.mode==='marquee'){
+    marquee = { x:Math.min(p.x,drag.x0), y:Math.min(p.y,drag.y0), w:Math.abs(p.x-drag.x0), h:Math.abs(p.y-drag.y0) };
+    const hits = layers.filter(L => L.x < marquee.x+marquee.w && L.x+L.w > marquee.x && L.y < marquee.y+marquee.h && L.y+L.h > marquee.y);
+    select([...drag.base, ...hits]);
+  } else if(drag.mode==='crop'){
+    const L = drag.L, F = drag.F, c = L.crop, MIN = 0.04;
+    if(drag.hx===0) c.l = clamp((p.x-F.x)/F.w, 0, 1-c.r-MIN);
+    if(drag.hx===2) c.r = clamp((F.x+F.w-p.x)/F.w, 0, 1-c.l-MIN);
+    if(drag.hy===0) c.t = clamp((p.y-F.y)/F.h, 0, 1-c.b-MIN);
+    if(drag.hy===2) c.b = clamp((F.y+F.h-p.y)/F.h, 0, 1-c.t-MIN);
+    L.x = F.x + c.l*F.w; L.w = (1-c.l-c.r)*F.w; L.y = F.y + c.t*F.h; L.h = (1-c.t-c.b)*F.h;
+  } else if(drag.mode==='pan'){ // the window stays, the picture slides under it
+    const L = drag.L, F = drag.F, c0 = drag.c0;
+    const fx = clamp((p.x-drag.px)/F.w, -c0.r, c0.l), fy = clamp((p.y-drag.py)/F.h, -c0.b, c0.t);
+    L.crop = { l:c0.l-fx, r:c0.r+fx, t:c0.t-fy, b:c0.b+fy };
+  }
+  dirty = true;
+});
+const endDrag = () => {
+  if(!drag) return;
+  const m = drag.mode; drag = null; guides = []; marquee = null; dirty = true;
+  if(m==='move' || m==='resize'){ grow(); record() }
+};
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('dblclick', e => {
+  const L = hitLayer(toWorld(e)); if(!L || cropL) return;
+  select(L);
+  if(L.kind==='text'){ $('textIn').focus(); $('textIn').select() } else { fillSlide(L); record() }
+});
+cv.addEventListener('wheel', e => {
+  if(e.ctrlKey || e.metaKey){ // pinch or ⌘ + wheel: zoom the view around the cursor
+    e.preventDefault(); setZoom(zoom*Math.exp(-e.deltaY*(e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY); return;
+  }
+  e.preventDefault();
+  const p = toWorld(e), L = e.altKey && !cropL ? hitLayer(p) : null;
+  if(!L){ // plain wheel / two fingers: slide the view; a mouse wheel moves sideways when the strip already fits top to bottom
+    let dx = e.deltaX, dy = e.deltaY;
+    if(Math.abs(dx) < Math.abs(dy) && (H + PADT() + PADB())*s <= chh + 1){ dx = dy; dy = 0 }
+    pan(dx, dy); return;
+  }
+  scaleLayer(L, Math.exp(-e.deltaY*0.0015), p);
+  if(!selected(L)) select(L);
+  recordSoon();
+}, {passive:false});
+function grow(){ // a layer pushed past the last slide adds slides (never removes)
+  if(!layers.length) return;
+  const right = Math.max(0, ...layers.map(L=>L.x+L.w));
+  const need = Math.min(MAX_SLIDES, Math.ceil((right-2)/W));
+  if(need > N){ N = need; layout() }
+}
+
+/* ---------- carousel preview: one slide, arrows, dots, swipe ---------- */
+const pc = $('pc'), pctx = pc.getContext('2d');
+let pvOpen = false, pvPos = 0, pvTarget = 0, pvDrag = null, pvShown = -1;
+function sizePreview(){
+  const maxH = innerHeight*0.72, maxW = Math.min(innerWidth-80, 560), ps = Math.min(maxW/W, maxH/H), d = devicePixelRatio||1;
+  pc.style.width = W*ps+'px'; pc.style.height = H*ps+'px'; pc.width = Math.round(W*ps*d); pc.height = Math.round(H*ps*d);
+}
+function openPreview(){
+  if(!layers.length) return;
+  endCrop(); pvOpen = true; $('pv').hidden = false;
+  pvTarget = pvPos = slideSel ?? visibleSlide(); pvShown = -1;
+  const dots = $('dots'); dots.textContent = '';
+  for(let k=0;k<N;k++){ const b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label', `الشريحة ${k+1}`); b.onclick = () => go(k); dots.append(b) }
+  sizePreview(); $('pvNext').focus();
+}
+function closePreview(){ pvOpen = false; $('pv').hidden = true; $('pvBtn').focus() }
+function go(k){ pvTarget = clamp(k, 0, N-1) }
+function drawPreview(){
+  if(!pvDrag){ pvPos += (pvTarget-pvPos)*0.22; if(Math.abs(pvTarget-pvPos) < 0.002) pvPos = pvTarget }
+  const k = pc.width/W;
+  pctx.setTransform(1,0,0,1,0,0); pctx.fillStyle = '#000'; pctx.fillRect(0,0,pc.width,pc.height);
+  pctx.setTransform(k,0,0,k,0,0);
+  pctx.save(); pctx.beginPath(); pctx.rect(0,0,W,H); pctx.clip();
+  pctx.fillStyle = bg; pctx.fillRect(-pvPos*W, 0, N*W, H);
+  pctx.beginPath(); pctx.rect(-pvPos*W, 0, N*W, H); pctx.clip();
+  for(const L of layers) drawLayer(pctx, L, pvPos*W, false);
+  pctx.restore();
+  const cur = clamp(Math.round(pvPos), 0, N-1);
+  if(cur !== pvShown){
+    pvShown = cur; $('pvCount').textContent = `${cur+1}/${N}`;
+    [...$('dots').children].forEach((b,i) => b.classList.toggle('on', i===cur));
+  }
+  $('pvPrev').hidden = pvTarget <= 0; $('pvNext').hidden = pvTarget >= N-1;
+}
+pc.addEventListener('pointerdown', e => { pc.setPointerCapture(e.pointerId); pvDrag = { x0:e.clientX, p0:pvPos }; pc.style.cursor='grabbing' });
+pc.addEventListener('pointermove', e => { if(!pvDrag) return; pvPos = clamp(pvDrag.p0 - (e.clientX-pvDrag.x0)/pc.clientWidth, -0.15, N-1+0.15) });
+const pvUp = e => {
+  if(!pvDrag) return; const dx = e.clientX - pvDrag.x0, base = Math.round(pvDrag.p0); pvDrag = null; pc.style.cursor='';
+  go(Math.abs(dx) > pc.clientWidth*0.12 ? base + (dx<0 ? 1 : -1) : Math.round(pvPos));
+};
+pc.addEventListener('pointerup', pvUp); pc.addEventListener('pointercancel', pvUp);
+$('pvPrev').onclick = () => go(pvTarget-1);
+$('pvNext').onclick = () => go(pvTarget+1);
+$('pvClose').onclick = closePreview;
+$('pv').addEventListener('click', e => { if(e.target === $('pv')) closePreview() });
+
+/* ---------- save ---------- */
+async function findTools(){
+  if(ffmpeg) return true;
+  for(const d of ['/opt/homebrew/bin','/usr/local/bin','/opt/local/bin']){
+    if(await desktop.fs.exists(d+'/ffmpeg').catch(()=>false)){ ffmpeg=d+'/ffmpeg'; ffprobe=d+'/ffprobe'; return true }
+  }
+  return false;
+}
+async function toTemp(L){ // copies are shared between a layer and its duplicates
+  const C = L.cache; if(C.tmp) return C.tmp;
+  const ext = (L.name.match(/\.[^.]+$/)||['.mov'])[0];
+  const p = `${tmpDir}/seamless-${L.id}-${Date.now()}${ext}`;
+  await desktop.fs.writeFile(p, new Uint8Array(0));
+  const CH = 16*1024*1024;
+  for(let o=0;o<L.file.size;o+=CH) await desktop.fs.appendFile(p, new Uint8Array(await L.file.slice(o,o+CH).arrayBuffer()));
+  C.tmp = p; return p;
+}
+async function videoPath(L){ // iPhone HDR clips go through Apple's own converter so colours stay right
+  const C = L.cache; if(C.sdr) return C.sdr;
+  const src = await toTemp(L);
+  let hdr = false;
+  if(await desktop.fs.exists(ffprobe).catch(()=>false)){
+    const r = await desktop.childProcess.exec(`${q(ffprobe)} -v error -select_streams v:0 -show_entries stream=color_transfer -of csv=p=0 ${q(src)}`, {timeout:60000});
+    hdr = /arib-std-b67|smpte2084/.test(r.stdout||'');
+  }
+  if(!hdr){ C.sdr = src; return src }
+  const out = src.replace(/\.[^.]+$/, '-sdr.mov');
+  const preset = Math.max(L.w0, L.h0) > 1920 ? 'Preset3840x2160' : 'Preset1920x1080';
+  const r = await desktop.childProcess.exec(`/usr/bin/avconvert -s ${q(src)} -p ${preset} -o ${q(out)} --replace`, {timeout:900000});
+  if(r.code !== 0 || !(await desktop.fs.exists(out))) throw new Error('hdr');
+  C.sdr = out; return out;
+}
+const even = (v) => Math.max(2, Math.round(v/2)*2);
+const f6 = (v) => (+v).toFixed(6);
+function videoChain(i, p){ // crop (as fractions, so any source size works) → mirror → size on the slide
+  const L = p.L, c = L.crop || NOCROP;
+  let f = `[${i}:v]fps=${FPS}`;
+  if(c.l || c.r || c.t || c.b){
+    const fx = L.flip ? c.r : c.l;
+    f += `,crop=trunc(iw*${f6(1-c.l-c.r)}/2)*2:trunc(ih*${f6(1-c.t-c.b)}/2)*2:trunc(iw*${f6(fx)}/2)*2:trunc(ih*${f6(c.t)}/2)*2`;
+  }
+  if(L.flip) f += ',hflip';
+  return f + `,scale=${p.w}:${p.h}:flags=lanczos,setsar=1[v${i}]`;
+}
+function buildArgs(parts, dur, audioIdx, out){
+  const a = ['-y','-hide_banner','-loglevel','error','-nostats','-progress','pipe:1'];
+  for(const p of parts){
+    if(p.type==='png') a.push('-loop','1','-framerate',String(FPS),'-i',p.path);
+    else a.push('-stream_loop','-1','-i',p.path);
+  }
+  const f = ['[0:v]format=rgba,setsar=1[b0]']; let cur = '[b0]';
+  parts.forEach((p,i) => {
+    if(i===0) return;
+    if(p.type==='png') f.push(`${cur}[${i}:v]overlay=0:0:format=rgb[b${i}]`);
+    else { f.push(videoChain(i, p)); f.push(`${cur}[v${i}]overlay=${p.x}:${p.y}:format=rgb[b${i}]`) }
+    cur = `[b${i}]`;
+  });
+  f.push(`${cur}scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[out]`);
+  a.push('-filter_complex', f.join(';'), '-map', '[out]');
+  if(audioIdx != null) a.push('-map', `${audioIdx}:a:0?`);
+  a.push('-t', dur.toFixed(3), '-r', String(FPS), '-c:v','libx264','-preset','medium','-crf','17','-profile:v','high','-pix_fmt','yuv420p',
+    '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart', out);
+  return a;
+}
+function runFfmpeg(args, dur, onPct){
+  return new Promise((res, rej) => {
+    const p = desktop.childProcess.spawn(ffmpeg, args);
+    let err = '';
+    p.stdout.on('data', c => { const m = String(c).match(/out_time_us=(\d+)/g); if(m){ const us=+m[m.length-1].split('=')[1]; onPct(Math.min(99, Math.round(us/1e6/dur*100))) } });
+    p.stderr.on('data', c => { err += c; if(err.length>4000) err = err.slice(-4000) });
+    p.on('error', rej);
+    p.on('close', code => code===0 ? res() : rej(new Error('ffmpeg: '+err.trim().slice(-400))));
+  });
+}
+/* ---------- a video slide without ffmpeg: play it into a canvas and record it in real time ---------- */
+function recType(){
+  for(const t of ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'])
+    if(window.MediaRecorder?.isTypeSupported?.(t)) return t;
+  return '';
+}
+async function recordSlide(k, plan, label){
+  const type = recType(); if(!type) throw new Error('no-recorder');
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  let ac = null, timer = 0;
+  try{
+    for(const p of plan.parts){
+      if(p.type==='png'){ p.canvas = slideCanvas(k, p.layers, p.withBg); continue }
+      const v = document.createElement('video'); v.loop = true; v.playsInline = true; v.preload = 'auto'; v.muted = true; v.src = p.L.el.src;
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video')); setTimeout(() => rej(new Error('video-timeout')), 30000) });
+      p.clone = v;
+    }
+    const tracks = [...c.captureStream(FPS).getVideoTracks()];
+    const ap = plan.audioIdx != null ? plan.parts[plan.audioIdx] : null;
+    if(ap){ // the sound goes only into the file, not out of the speakers
+      ac = new AudioContext(); const dest = ac.createMediaStreamDestination();
+      ac.createMediaElementSource(ap.clone).connect(dest); ap.clone.muted = false;
+      tracks.push(...dest.stream.getAudioTracks());
+    }
+    const drawFrame = () => { for(const p of plan.parts){ if(p.type==='png') x.drawImage(p.canvas, 0, 0); else drawLayer(x, {...p.L, el:p.clone}, k*W, true) } };
+    for(const p of plan.parts) if(p.clone) p.clone.currentTime = 0;
+    await Promise.all(plan.parts.filter(p => p.clone).map(p => p.clone.play()));
+    if(ac) await ac.resume();
+    drawFrame();
+    const rec = new MediaRecorder(new MediaStream(tracks), { mimeType:type, videoBitsPerSecond:16e6, audioBitsPerSecond:192000 });
+    const chunks = []; rec.ondataavailable = e => { if(e.data.size) chunks.push(e.data) };
+    const done = new Promise(res => rec.onstop = res);
+    const t0 = performance.now(), ms = plan.dur*1000;
+    rec.start(1000);
+    timer = setInterval(() => {
+      drawFrame();
+      const el = performance.now() - t0;
+      label(`${Math.min(99, Math.round(el/ms*100))}٪ — خل النافذة مفتوحة`);
+      if(el >= ms && rec.state === 'recording'){ clearInterval(timer); timer = 0; rec.stop() }
+    }, 1000/FPS);
+    await done;
+    return { blob: new Blob(chunks, { type: type.split(';')[0] }), ext: type.startsWith('video/mp4') ? 'mp4' : 'webm' };
+  } finally {
+    if(timer) clearInterval(timer);
+    for(const p of plan.parts){ if(p.clone){ p.clone.pause(); p.clone.removeAttribute('src'); p.clone.load(); delete p.clone } if(p.canvas){ p.canvas.width = p.canvas.height = 0; delete p.canvas } }
+    ac?.close().catch(()=>{});
+  }
+}
+function canvasBlob(c, type, q){ return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('encode')), type, q)) }
+async function writeBlob(path, blob){ await desktop.fs.writeFile(path, new Uint8Array(await blob.arrayBuffer())) }
+function slideCanvas(k, list, withBg){
+  const c = document.createElement('canvas'); c.width=W; c.height=H;
+  const x = c.getContext('2d'); x.imageSmoothingQuality='high';
+  if(withBg){ x.fillStyle=bg; x.fillRect(0,0,W,H) }
+  for(const L of list) drawLayer(x, L, k*W, true);
+  return c;
+}
+/* What one slide becomes: images and text only → a JPG; any video touching it → an MP4 stacked in layer order,
+   where each run of images/text is one transparent PNG and each video is its own input. */
+function planSlide(k){
+  const here = layers.filter(L => inSlide(L,k));
+  const vids = here.filter(L => L.kind==='video');
+  if(!vids.length) return { kind:'jpg', here };
+  const parts = []; let run = [], first = true;
+  const flush = () => { if(!run.length && !first) return; parts.push({type:'png', layers:run, withBg:first}); run = []; first = false };
+  for(const L of here){
+    if(L.kind!=='video'){ run.push(L); continue }
+    flush();
+    parts.push({type:'video', L, x:Math.round(L.x-k*W), y:Math.round(L.y), w:even(L.w), h:even(L.h)});
+  }
+  if(run.length) flush();
+  const dur = Math.min(MAX_VIDEO_SEC, Math.max(...vids.map(L => isFinite(L.dur) && L.dur>0 ? L.dur : 10)));
+  // sound: the biggest visible video in this slide that still has its sound on
+  let audioIdx = null, bestArea = 0;
+  parts.forEach((p,i) => {
+    if(p.type!=='video' || !p.L.sound) return;
+    const ix = Math.max(0, Math.min(W, p.x+p.w) - Math.max(0,p.x)), iy = Math.max(0, Math.min(H, p.y+p.h) - Math.max(0,p.y));
+    if(ix*iy > bestArea){ bestArea = ix*iy; audioIdx = i }
+  });
+  return { kind:'mp4', here, parts, dur, audioIdx };
+}
+async function saveSlide(k, dir, label){
+  const plan = planSlide(k);
+  const name = String(k+1).padStart(2,'0');
+  if(plan.kind==='jpg'){
+    const c = slideCanvas(k, plan.here, true);
+    const blob = await canvasBlob(c,'image/jpeg',0.95); c.width=c.height=0;
+    if(!dir) return { name:`${name}.jpg`, blob };
+    const p = `${dir}/${name}.jpg`; await writeBlob(p, blob);
+    return p;
+  }
+  if(!dir || !(await findTools())){ // no ffmpeg here: record it in the page instead
+    label('أسجّل الفيديو');
+    const r = await recordSlide(k, plan, label);
+    if(!dir) return { name:`${name}.${r.ext}`, blob:r.blob };
+    const p = `${dir}/${name}.${r.ext}`; await writeBlob(p, r.blob);
+    return p;
+  }
+  const temps = [];
+  try{
+    for(const [i,p] of plan.parts.entries()){
+      if(p.type==='png'){
+        const c = slideCanvas(k, p.layers, p.withBg);
+        p.path = `${tmpDir}/seamless-slide-${k}-${i}-${Date.now()}.png`;
+        await writeBlob(p.path, await canvasBlob(c,'image/png')); c.width=c.height=0; temps.push(p.path);
+      } else { label('أجهز الفيديو'); p.path = await videoPath(p.L) }
+    }
+    const out = `${dir}/${name}.mp4`;
+    await runFfmpeg(buildArgs(plan.parts, plan.dur, plan.audioIdx, out), plan.dur, pct => label(`${pct}٪`));
+    return out;
+  } finally { for(const t of temps) desktop.fs.rm(t,{force:true}).catch(()=>{}) }
+}
+async function saveAll(){
+  if(busy || !layers.length) return;
+  if(!canSave){
+    if(desktop?.fs) await ensureAccess();
+    if(!canSave){
+      if(downloads) return saveZip();
+      status(desktop?.fs ? 'ما انحفظت: إذن الحفظ مو مفعّل.' : 'هذي معاينة بس. ثبّت التطبيق عشان يحفظ.', 'err'); return;
+    }
+  }
+  endCrop(); busy = true; refresh(); select(null);
+  const d = new Date(), z = (n) => String(n).padStart(2,'0');
+  const stamp = `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}`;
+  const root = `${home}/Pictures/Seamless-Carousel`;
+  let dir = `${root}/${stamp}`, n = 2;
+  while(await desktop.fs.exists(dir)) dir = `${root}/${stamp}-${n++}`;
+  await desktop.fs.mkdir(dir, {recursive:true});
+  let imgs = 0, vids = 0; const failed = []; let firstPath = '';
+  for(let k=0;k<N;k++){
+    const label = (t) => status(`أحفظ الشريحة ${k+1} من ${N}${t ? ' — '+t : ''}`, 'busy');
+    label('');
+    try{
+      const p = await saveSlide(k, dir, label);
+      if(!firstPath) firstPath = p;
+      if(p.endsWith('.mp4')) vids++; else imgs++;
+    }catch(e){
+      console.error(e);
+      if(e.message==='no-ffmpeg'){ failed.push(`${k+1} (يحتاج ffmpeg)`) }
+      else failed.push(String(k+1));
+    }
+  }
+  busy = false; refresh();
+  if(firstPath) desktop.shell.showItemInFolder(firstPath).catch(()=>{});
+  const parts = []; if(imgs) parts.push(`${imgs} صور`); if(vids) parts.push(`${vids} فيديو`);
+  const noFf = failed.some(f => f.includes('ffmpeg'));
+  if(failed.length) status(`انحفظ ${parts.join(' و') || 'ولا شي'}، وما قدرت أحفظ الشرايح: ${failed.join('، ')}` + (noFf ? '. شرايح الفيديو تحتاج برنامج ffmpeg على الجهاز: brew install ffmpeg' : ''), 'err');
+  else status(`انحفظت ${N} شرايح (${parts.join(' و')}) بمجلد Seamless-Carousel`, 'ok');
+}
+async function saveZip(){ // every slide in one zip, handed to the viewer's Downloads (one confirmation)
+  endCrop(); busy = true; refresh(); select(null);
+  const d = new Date(), z = (n) => String(n).padStart(2,'0');
+  const stamp = `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}`;
+  const files = []; const failed = [];
+  try{
+    for(let k=0;k<N;k++){
+      const label = (t) => status(`أجهز الشريحة ${k+1} من ${N}${t ? ' — '+t : ''}`, 'busy');
+      label('');
+      try{ files.push(await saveSlide(k, null, label)) }
+      catch(e){ console.error(e); failed.push(String(k+1)) }
+    }
+    if(!files.length){ status('ما قدرت أجهز ولا شريحة.', 'err'); return }
+    status('أجمعها بملف واحد', 'busy');
+    const entries = {};
+    for(const f of files) entries[f.name] = [new Uint8Array(await f.blob.arrayBuffer()), { level:0 }];
+    const zip = new Blob([fflate.zipSync(entries)], { type:'application/zip' });
+    try{
+      await downloads.save({ filename:`Seamless-Carousel ${stamp}.zip`, data:zip });
+      const imgs = files.filter(f => f.name.endsWith('.jpg')).length, vids = files.length - imgs;
+      const parts = []; if(imgs) parts.push(`${imgs} صور`); if(vids) parts.push(`${vids} فيديو`);
+      status(`نزلت الشرايح (${parts.join(' و')}) بملف واحد بمجلد التنزيلات` + (failed.length ? `، وما قدرت أجهز: ${failed.join('، ')}` : ''), failed.length ? 'err' : 'ok');
+    }catch(e){
+      status(e?.code==='declined' ? 'ما نزل شي: لغيت التنزيل.' : e?.code==='rate_limited' ? 'فيه تنزيل مفتوح، كمّله وجرب مرة ثانية.' : 'ما قدرت أنزّل الملف بهالمكان.', 'err');
+    }
+  } finally { busy = false; refresh() }
+}
+function clearAll(){
+  const els = new Set(), bmps = new Set(), files = new Set();
+  for(const L of pool.values()){
+    if(L.el) els.add(L.el); if(L.work) bmps.add(L.work); if(L.prev) bmps.add(L.prev);
+    if(L.cache?.tmp) files.add(L.cache.tmp); if(L.cache?.sdr) files.add(L.cache.sdr);
+  }
+  for(const el of els){ el.pause(); URL.revokeObjectURL(el.src); el.remove() }
+  for(const b of bmps) b.close?.();
+  for(const f of files) desktop?.fs?.rm(f,{force:true}).catch(()=>{});
+  layers.length = 0; pool.clear(); clip = []; lastPlaced = null;
+  cropL = null; slideSel = null; select(null);
+  N = 3; zoom = 1; follow = true; layout();
+  undoS = []; redoS = []; lastState = stateNow(); histBtns();
+  refresh(); bars(); status('');
+}
+
+/* ---------- permissions ---------- */
+async function ensureAccess(){
+  if(canSave) return true;
+  if(!desktop?.fs) return false;
+  let st; try{ st = await desktop.permissions.request(['full-access']) }catch(e){ return false }
+  await applyPerms(st); return canSave;
+}
+async function applyPerms(st){
+  st = st || {};
+  canSave = st['full-access'] === 'granted';
+  if(canSave){
+    $('permBar').hidden = true;
+    try{ home = (await desktop.os.homedir()).replace(/\/$/,'') }catch(e){ home='~' }
+    try{ tmpDir = (await desktop.os.tmpdir()).replace(/\/$/,'') }catch(e){ tmpDir='/tmp' }
+  } else if(st['full-access']==='denied'){
+    $('permBar').hidden=false; $('permT').textContent='الحفظ مقفول'; $('permS').textContent='افتح الصلاحيات وشغّل «الوصول الكامل».';
+    $('permBtn').textContent='افتح الصلاحيات';
+    $('permBtn').onclick = () => desktop.permissions.manage().then(async()=>applyPerms(await desktop.permissions.state())).catch(()=>{});
+  } else if(st['full-access']==='unavailable' && downloads){
+    $('permBar').hidden=false; $('permT').textContent='الشرايح بتنزل بمجلد التنزيلات'; $('permS').textContent='كلها بملف واحد، وشرايح الفيديو تتسجّل وأنت تشوف، فخل النافذة مفتوحة.'; $('permBtn').hidden=true;
+  } else if(st['full-access']==='unavailable'){
+    $('permBar').hidden=false; $('permT').textContent='الحفظ مو متاح بهالنسخة'; $('permS').textContent='افتح التطبيق مرة ثانية، أو تأكد إنك على نفس الحساب بتطبيق كلود.'; $('permBtn').hidden=true;
+  } else { $('permBar').hidden=false; $('permBtn').onclick = () => ensureAccess() }
+}
+function appIcon(){
+  const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,'#3a3a3c'); g.addColorStop(1,'#1c1c1e');
+  x.fillStyle=g; x.beginPath(); x.roundRect(12,12,232,232,52); x.fill();
+  const p=x.createLinearGradient(40,0,216,0); p.addColorStop(0,'#24406e'); p.addColorStop(.55,'#d08452'); p.addColorStop(1,'#f0b27a');
+  x.fillStyle=p; x.fillRect(40,78,176,100);
+  x.fillStyle='#120e0c'; x.beginPath(); x.moveTo(40,160); x.lineTo(100,128); x.lineTo(150,150); x.lineTo(216,132); x.lineTo(216,178); x.lineTo(40,178); x.fill();
+  x.strokeStyle='rgba(255,255,255,.9)'; x.lineWidth=3; x.setLineDash([7,6]);
+  for(const lx of [99,157]){ x.beginPath(); x.moveTo(lx,66); x.lineTo(lx,190); x.stroke() }
+  return c.toDataURL('image/png');
+}
+
+/* ---------- wiring ---------- */
+function segs(){
+  for(const b of $('ratioSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v===ratio));
+  const custom = bg!=='#ffffff' && bg!=='#000000';
+  for(const b of $('bgSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v==='pick' ? custom : b.dataset.v===bg));
+  $('bgSw').style.background = custom ? bg : '';
+  $('bgPick').value = bg;
+}
+segs(); readTheme(); layout(); refresh(); lastState = stateNow(); histBtns(); requestAnimationFrame(loop);
+if(location.hostname==='127.0.0.1') window.__dev = { layers, pool, setFrame, readMeta, planSlide, buildArgs, slideCanvas, select, setZoom, addText, duplicate, flip,
+  undo, redo, openPreview, go, insertSlide, deleteSlide, startCrop, endCrop, record, get sels(){ return sels }, get zoom(){ return zoom }, get view(){ return {vcx, vcy, s, cw, chh} },
+  get N(){ return N }, get W(){ return W }, get H(){ return H }, get cropL(){ return cropL }, trim, saveAll, recType, get pvPos(){ return pvPos }, undoLen: () => undoS.length };
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', readTheme);
+new ResizeObserver(layout).observe($('wrap'));
+addEventListener('resize', () => { if(pvOpen) sizePreview() });
+$('ratioSeg').onclick = e => { const v=e.target.closest('button')?.dataset.v; if(!v) return; ratio=v; store.set('ratio',v); segs(); layout() };
+$('bgSeg').onclick = e => {
+  const v=e.target.closest('button')?.dataset.v; if(!v) return;
+  if(v==='pick'){ $('bgPick').click(); return }
+  bg=v; store.set('bg',v); segs(); dirty=true; record();
+};
+$('bgPick').oninput = e => { bg = e.target.value; store.set('bg',bg); segs(); dirty=true; recordSoon() };
+$('plusBtn').onclick = () => { if(N<MAX_SLIDES){ N++; layout(); if(!follow){ vcx = N*W - W/2; clampView() } record() } };
+$('minusBtn').onclick = () => { if(N>1){ N--; if(slideSel!=null && slideSel>=N){ slideSel=null; bars() } layout(); record() } };
+$('zoomPlus').onclick = () => setZoom(zoom*1.25);
+$('zoomMinus').onclick = () => setZoom(zoom/1.25);
+$('zoomOut').onclick = () => setZoom(1);
+$('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
+$('fillBtn').onclick = () => { if(sels.length===1){ fillSlide(sels[0]); record() } };
+$('cropBtn').onclick = startCrop;
+$('cropDone').onclick = endCrop;
+for(const b of $('trimPad').children) b.onclick = () => trim(b.dataset.side);
+$('cropReset').onclick = () => { if(!cropL) return; const F = fullRect(cropL); cropL.crop = {...NOCROP}; Object.assign(cropL, F); dirty = true };
+$('flipBtn').onclick = () => flip(sels);
+$('frameBtn').onclick = () => { frameOpen = true; bars() };
+$('frameDone').onclick = () => { frameOpen = false; bars() };
+for(const b of $('frameSeg').children) b.onclick = () => setFrame(sels, b.dataset.v || null);
+$('frameAll').onclick = () => { const cur = sels.find(L => L.frame)?.frame || lastFrame; setFrame(layers, cur) };
+$('dupBtn').onclick = () => duplicate(sels);
+$('upBtn').onclick = () => restack(1);
+$('downBtn').onclick = () => restack(-1);
+$('soundBtn').onclick = () => { const L=sels[0]; if(L?.kind==='video'){ L.sound=!L.sound; bars(); record() } };
+$('delBtn').onclick = () => removeLayers(sels.slice());
+$('textIn').oninput = e => { const L=sels[0]; if(L?.kind!=='text') return; retext(L, () => { L.text = e.target.value }); recordSoon() };
+$('textIn').onkeydown = e => { if(e.key==='Enter' || e.key==='Escape'){ e.target.blur(); e.preventDefault() } };
+$('colorIn').oninput = e => { const L=sels[0]; if(L?.kind!=='text') return; L.color = e.target.value; dirty = true; recordSoon() };
+$('boldBtn').onclick = () => { const L=sels[0]; if(L?.kind!=='text') return; retext(L, () => { L.bold = !L.bold }); bars(); record() };
+$('insBefore').onclick = () => slideSel!=null && insertSlide(slideSel);
+$('insAfter').onclick = () => slideSel!=null && insertSlide(slideSel+1);
+$('delSlide').onclick = () => slideSel!=null && deleteSlide(slideSel);
+$('pickBtn').onclick = () => $('picker').click();
+$('picker').onchange = e => { load(e.target.files); e.target.value='' };
+$('textBtn').onclick = addText;
+$('pvBtn').onclick = openPreview;
+$('saveBtn').onclick = saveAll;
+$('clearBtn').onclick = clearAll;
+document.addEventListener('keydown', e => {
+  if(e.target.closest?.('input,textarea')) return;
+  const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
+  if(pvOpen){
+    if(e.key==='Escape') closePreview(); else if(e.key==='ArrowRight') go(pvTarget+1); else if(e.key==='ArrowLeft') go(pvTarget-1); else return;
+    e.preventDefault(); return;
+  }
+  if(mod && key==='z'){ e.shiftKey ? redo() : undo(); e.preventDefault(); return }
+  if(mod && key==='y'){ redo(); e.preventDefault(); return }
+  if(mod && (e.key==='=' || e.key==='+')){ setZoom(zoom*1.25); e.preventDefault(); return }
+  if(mod && e.key==='-'){ setZoom(zoom/1.25); e.preventDefault(); return }
+  if(mod && e.key==='0'){ setZoom(1); e.preventDefault(); return }
+  if(mod && key==='a'){ endCrop(); select(layers.slice()); e.preventDefault(); return }
+  if(mod && key==='c'){ if(sels.length){ clip = sels.slice(); e.preventDefault() } return }
+  if(mod && key==='v'){ if(clip.length){ duplicate(clip); e.preventDefault() } return }
+  if(mod && key==='d'){ if(sels.length){ duplicate(sels); e.preventDefault() } return }
+  if(cropL){ if(e.key==='Enter' || e.key==='Escape'){ endCrop(); e.preventDefault() } return }
+  if(!sels.length){ if(e.key==='Escape' && slideSel!=null){ slideSel=null; bars(); dirty=true } return }
+  if(e.key==='Delete' || e.key==='Backspace'){ removeLayers(sels.slice()); e.preventDefault() }
+  else if(e.key==='Escape') select(null);
+  else if(e.key.startsWith('Arrow')){
+    const st = e.shiftKey ? 20 : 2;
+    for(const L of sels){ if(e.key==='ArrowLeft') L.x-=st; if(e.key==='ArrowRight') L.x+=st; if(e.key==='ArrowUp') L.y-=st; if(e.key==='ArrowDown') L.y+=st }
+    dirty = true; recordSoon(); e.preventDefault();
+  }
+});
+['dragenter','dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('wrap').classList.add('over') }));
+['dragleave','dragend'].forEach(ev => document.addEventListener(ev, e => { if(!e.relatedTarget) $('wrap').classList.remove('over') }));
+document.addEventListener('drop', e => {
+  e.preventDefault(); $('wrap').classList.remove('over');
+  if(!e.dataTransfer?.files?.length) return;
+  const onCanvas = e.target === cv;
+  load(e.dataTransfer.files, onCanvas ? toWorld(e).x : null);
+});
+
+if(location.hostname==='127.0.0.1' && location.port==='8767') downloads = { save: async ({filename, data}) => { await fetch('/?name='+encodeURIComponent(filename.replace(/ /g,'_')), {method:'POST', body:data}); return 'saved' } };
+else try{ downloads = window.claude?.use ? await window.claude.use('downloads') : null }catch(e){ downloads = null }
+try{ desktop = window.claude?.use ? await window.claude.use('desktop') : null }catch(e){ desktop = null }
+if(!desktop?.fs){
+  const st = desktop?.install ? await desktop.install.state().catch(()=>'unavailable') : 'unavailable';
+  $('installBar').hidden = false;
+  if(st==='available'){ $('installBtn').hidden=false; $('installBtn').onclick=()=>desktop.install.request().catch(()=>{}) }
+  else if(st==='installed'){ $('installT').textContent='التطبيق مثبّت على هالجهاز'; $('installS').textContent='افتحه من الدوك أو من مجلد التطبيقات عشان يحفظ.' }
+  else { $('installS').textContent = downloads ? 'تقدر تشتغل هني والشرايح تنزل بمجلد التنزيلات، أو افتحها بتطبيق كلود على الماك واختر «ثبّت كتطبيق».' : 'افتح هالصفحة بتطبيق كلود على الماك واختر «ثبّت كتطبيق» من قائمتها. هني تقدر ترتّب وتشوف بس.' }
+  return;
+}
+$('drag').hidden = false; $('app').classList.add('desk');
+desktop.app.dock.setIcon(appIcon()).catch(()=>{});
+try{ const r = await desktop.window.setOptions(WIN); if(r.reloading) return }catch(e){}
+let st; try{ st = await desktop.permissions.state() }catch(e){ st = {} }
+await applyPerms(st);
+})();
+</script>
